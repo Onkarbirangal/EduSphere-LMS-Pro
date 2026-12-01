@@ -1,0 +1,179 @@
+{% extends 'base.html' %}
+
+{% block navbar %}
+<!-- Inside portal_base, we use custom portal topbar instead of generic public navbar -->
+{% endblock %}
+
+{% block footer %}
+<!-- Streamlined portal canvas with bottom mobile navigation -->
+{% endblock %}
+
+{% block content %}
+<div class="portal-layout">
+  <!-- Responsive Navigation Sidebar Drawer -->
+  {% include 'includes/sidebar.html' %}
+
+  <!-- Main Content Canvas -->
+  <div class="portal-content">
+    <!-- Compact Responsive Top Bar -->
+    <header class="portal-topbar" role="banner">
+      <div class="d-flex align-items-center gap-2 gap-md-3 min-width-0">
+        <button class="btn btn-sm btn-outline-secondary d-lg-none" id="sidebarToggle" type="button" aria-label="Open navigation menu">
+          <i class="bi bi-list fs-5" aria-hidden="true"></i>
+        </button>
+        <button class="btn btn-sm btn-outline-secondary d-none d-lg-inline-flex align-items-center" id="sidebarCollapseBtn" type="button" title="Collapse or expand sidebar" aria-label="Collapse or expand sidebar">
+          <i class="bi bi-layout-sidebar-inset" aria-hidden="true"></i>
+        </button>
+        <div class="min-width-0">
+          <h5 class="mb-0 fw-bold text-truncate" style="max-width: min(46vw, 420px);">{% block page_title %}{{ ui_labels.dashboard }}{% endblock %}</h5>
+          <span class="text-muted small d-none d-md-block text-truncate">{% block page_subtitle %}{{ SITE_NAME|default:'EduSphere LMS Pro' }} Enterprise Portal{% endblock %}</span>
+        </div>
+      </div>
+
+      <div class="d-flex align-items-center gap-1 gap-sm-2 flex-nowrap">
+        <!-- Global Search Bar (Desktop & Tablet collapsible) -->
+        <form action="{% url 'global_search' %}" method="GET" class="d-none d-xl-flex input-group input-group-sm" style="width: 210px;" role="search">
+          <input type="text" name="q" class="form-control" placeholder="Search EduSphere..." aria-label="Search EduSphere">
+          <button class="btn btn-outline-secondary" type="submit" aria-label="Run search"><i class="bi bi-search" aria-hidden="true"></i></button>
+        </form>
+        <a href="{% url 'global_search' %}" class="btn btn-sm btn-outline-secondary d-xl-none" aria-label="Search">
+          <i class="bi bi-search" aria-hidden="true"></i>
+        </a>
+
+        <!-- PWA Install Prompt Button (hidden unless installable) -->
+        <button type="button" class="btn btn-sm btn-primary d-none pwa-install-btn" title="Install EduSphere App" aria-label="Install EduSphere PWA">
+          <i class="bi bi-download me-1" aria-hidden="true"></i> <span class="d-none d-md-inline">{{ ui_labels.install_app|default:'Install' }}</span>
+        </button>
+
+        <!-- Connection Status Pill (hidden on small mobile to prevent header crowding) -->
+        <span id="pwaConnBadge" class="badge bg-success-subtle text-success d-none d-md-inline-flex align-items-center gap-1" title="Network status">
+          <i class="bi bi-wifi" aria-hidden="true"></i> <span>{{ ui_labels.online|default:'Online' }}</span>
+        </span>
+
+        <!-- English / Marathi / Hindi Switcher -->
+        <div class="btn-group btn-group-sm d-none d-sm-inline-flex" role="group" aria-label="Select Language">
+          <a href="{% url 'set_language' 'en' %}" class="btn {% if ui_lang == 'en' %}btn-primary{% else %}btn-outline-secondary{% endif %}">EN</a>
+          <a href="{% url 'set_language' 'mr' %}" class="btn {% if ui_lang == 'mr' %}btn-primary{% else %}btn-outline-secondary{% endif %}">मराठी</a>
+          <a href="{% url 'set_language' 'hi' %}" class="btn {% if ui_lang == 'hi' %}btn-primary{% else %}btn-outline-secondary{% endif %}">हिंदी</a>
+        </div>
+        <div class="dropdown d-sm-none">
+          <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-label="Language">
+            {{ ui_lang|upper }}
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><a class="dropdown-item" href="{% url 'set_language' 'en' %}">English</a></li>
+            <li><a class="dropdown-item" href="{% url 'set_language' 'mr' %}">मराठी</a></li>
+            <li><a class="dropdown-item" href="{% url 'set_language' 'hi' %}">हिंदी</a></li>
+          </ul>
+        </div>
+
+        <!-- Theme Switcher -->
+        <button class="btn btn-sm btn-outline-secondary theme-toggle-btn rounded-circle p-2" type="button" title="Toggle Light/Dark Theme" aria-label="Toggle Light or Dark Theme">
+          <i class="bi bi-moon-stars-fill" aria-hidden="true"></i>
+        </button>
+
+        <!-- Notification Bell -->
+        <div class="dropdown">
+          <button class="btn btn-sm btn-outline-secondary rounded-circle position-relative p-2" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Notifications">
+            <i class="bi bi-bell" aria-hidden="true"></i>
+            {% if unread_notifications_count > 0 %}
+              <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.65rem;">
+                {{ unread_notifications_count }}
+              </span>
+            {% endif %}
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end shadow" style="min-width: min(290px, 90vw);">
+            <li class="dropdown-header fw-bold border-bottom pb-2">Notifications ({{ unread_notifications_count }})</li>
+            {% for notif in recent_notifications %}
+              <li>
+                <a class="dropdown-item py-2 border-bottom" href="{{ notif.link_url|default:'#' }}">
+                  <div class="fw-semibold small">{{ notif.title }}</div>
+                  <div class="text-muted small text-truncate" style="max-width: 240px;">{{ notif.message }}</div>
+                </a>
+              </li>
+            {% empty %}
+              <li class="dropdown-item text-muted text-center py-3 small">No new notifications</li>
+            {% endfor %}
+          </ul>
+        </div>
+
+        <a href="/" class="btn btn-sm btn-outline-primary d-none d-lg-inline-flex align-items-center" title="View Public Portal">
+          <i class="bi bi-box-arrow-up-right me-1" aria-hidden="true"></i> {{ ui_labels.public_site|default:'Public Site' }}
+        </a>
+
+        <!-- Compact Profile Menu -->
+        <div class="dropdown">
+          <button class="btn btn-sm btn-outline-secondary rounded-circle p-2" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Account Menu" title="{{ user.get_full_name|default:user.username }}">
+            <i class="bi bi-person-circle" aria-hidden="true"></i>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end shadow" style="min-width: 210px;">
+            <li class="dropdown-header small">
+              <div class="fw-bold text-main text-truncate">{{ user.get_full_name|default:user.username }}</div>
+              <div class="text-muted">{{ user.get_role_display|default:user.role }}</div>
+            </li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item small" href="{% url 'profile' %}"><i class="bi bi-person me-2"></i> My Profile</a></li>
+            <li><a class="dropdown-item small" href="{% url 'watch_hub' %}?tab=saved"><i class="bi bi-bookmark-check me-2"></i> Saved Lectures</a></li>
+            <li><a class="dropdown-item small" href="{% url 'privacy_center' %}"><i class="bi bi-shield-lock me-2"></i> Privacy &amp; Settings</a></li>
+            <li><a class="dropdown-item small" href="/"><i class="bi bi-globe me-2"></i> Public Site</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item small text-danger" href="{% url 'logout' %}"><i class="bi bi-box-arrow-right me-2"></i> Logout</a></li>
+          </ul>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Dynamic Body Area -->
+    <div class="portal-body">
+      {% block portal_content %}{% endblock %}
+    </div>
+
+    <!-- Mobile Bottom Navigation Bar (< 992px) -->
+    <nav class="mobile-bottom-nav d-lg-none" aria-label="Mobile bottom navigation">
+      <div class="mobile-bottom-nav-inner">
+        <a href="{% url 'portal_dispatch' %}" class="mobile-bottom-link {% if 'dashboard' in active_menu %}active{% endif %}">
+          <i class="bi bi-house-door-fill" aria-hidden="true"></i>
+          <span>{{ ui_labels.home|default:'Home' }}</span>
+        </a>
+        {% if user.is_teacher_user %}
+          <a href="{% url 'teacher_courses' %}" class="mobile-bottom-link {% if active_menu == 'teacher_courses' %}active{% endif %}">
+            <i class="bi bi-book-half" aria-hidden="true"></i>
+            <span>{{ ui_labels.courses|default:'Courses' }}</span>
+          </a>
+          <a href="{% url 'live_studio' %}" class="mobile-bottom-link {% if active_menu == 'live_studio' %}active{% endif %}">
+            <i class="bi bi-broadcast text-danger" aria-hidden="true"></i>
+            <span>{{ ui_labels.live|default:'Studio' }}</span>
+          </a>
+        {% elif user.is_superadmin or user.is_admin_or_staff %}
+          <a href="{% url 'admin_tracking' %}" class="mobile-bottom-link {% if active_menu == 'admin_tracking' %}active{% endif %}">
+            <i class="bi bi-speedometer" aria-hidden="true"></i>
+            <span>Track</span>
+          </a>
+          <a href="{% url 'admin_live_classes' %}" class="mobile-bottom-link {% if active_menu == 'live_classes' %}active{% endif %}">
+            <i class="bi bi-broadcast text-danger" aria-hidden="true"></i>
+            <span>{{ ui_labels.live|default:'Live' }}</span>
+          </a>
+        {% else %}
+          <a href="{% url 'student_my_courses' %}" class="mobile-bottom-link {% if active_menu == 'student_courses' %}active{% endif %}">
+            <i class="bi bi-play-circle-fill" aria-hidden="true"></i>
+            <span>{{ ui_labels.courses|default:'Courses' }}</span>
+          </a>
+          <a href="{% url 'watch_hub' %}" class="mobile-bottom-link {% if active_menu == 'watch_hub' %}active{% endif %}">
+            <i class="bi bi-broadcast text-danger" aria-hidden="true"></i>
+            <span>{{ ui_labels.live|default:'Live' }}</span>
+          </a>
+        {% endif %}
+        <a href="{% url 'master_calendar' %}" class="mobile-bottom-link {% if active_menu == 'calendar' %}active{% endif %}">
+          <i class="bi bi-calendar3" aria-hidden="true"></i>
+          <span>{{ ui_labels.calendar|default:'Calendar' }}</span>
+        </a>
+        <a href="{% url 'profile' %}" class="mobile-bottom-link {% if active_menu == 'profile' %}active{% endif %}">
+          <i class="bi bi-person-circle" aria-hidden="true"></i>
+          <span>{{ ui_labels.profile|default:'Profile' }}</span>
+        </a>
+      </div>
+    </nav>
+  </div>
+</div>
+{% include 'components/_confirm_modal.html' %}
+{% endblock %}

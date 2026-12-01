@@ -1,0 +1,87 @@
+{% extends 'portal_base.html' %}
+
+{% block title %}Examinations - Teacher Portal{% endblock %}
+{% block page_title %}Examinations & Test Papers{% endblock %}
+{% block page_subtitle %}Review scheduled exams and student results{% endblock %}
+
+{% block portal_content %}
+<div class="row g-4">
+  <div class="col-12">
+    <div class="card shadow-sm overflow-hidden mb-4">
+      <div class="card-header bg-transparent">
+        <h6 class="fw-bold mb-0 text-main"><i class="bi bi-ui-checks text-primary me-2"></i> Examination Papers</h6>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle table-custom mb-0">
+          <thead>
+            <tr>
+              <th>Title</th>
+              <th>Course</th>
+              <th>Type</th>
+              <th>Total Marks</th>
+              <th>Passing Marks</th>
+              <th>Duration</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for exam in examinations %}
+              <tr>
+                <td class="fw-bold text-main">{{ exam.title }}</td>
+                <td class="small">{{ exam.course.title }}</td>
+                <td><span class="badge {% if exam.exam_type == 'ONLINE' %}bg-primary{% else %}bg-warning text-dark{% endif %}">{{ exam.get_exam_type_display }}</span></td>
+                <td class="fw-bold text-main">{{ exam.total_marks }}</td>
+                <td class="text-success">{{ exam.passing_marks }}</td>
+                <td class="small">{{ exam.duration_minutes }} mins</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="6" class="text-center text-muted py-4">No exams scheduled for your courses.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12">
+    <div class="card shadow-sm overflow-hidden">
+      <div class="card-header bg-transparent">
+        <h6 class="fw-bold mb-0 text-main"><i class="bi bi-person-check text-success me-2"></i> Student Attempts & Scorecards</h6>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle table-custom mb-0">
+          <thead>
+            <tr>
+              <th>Student</th>
+              <th>Exam</th>
+              <th>Score</th>
+              <th>Percentage</th>
+              <th>Status</th>
+              <th>Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for att in attempts %}
+              <tr>
+                <td class="fw-semibold">{{ att.student.username }}</td>
+                <td class="small">{{ att.examination.title }}</td>
+                <td class="fw-bold">{{ att.total_score }} / {{ att.examination.total_marks }}</td>
+                <td>{{ att.percentage }}%</td>
+                <td>
+                  {% if att.is_passed %}
+                    <span class="badge bg-success">PASS</span>
+                  {% else %}
+                    <span class="badge bg-danger">FAIL</span>
+                  {% endif %}
+                </td>
+                <td class="small text-muted">{{ att.started_at|date:"d M Y, H:i" }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="6" class="text-center text-muted py-4">No exam attempts yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

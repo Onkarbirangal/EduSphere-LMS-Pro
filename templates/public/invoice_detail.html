@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+
+{% block title %}Tax Invoice #{{ invoice.invoice_number }} - EduSphere LMS Pro{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="card max-w-700 mx-auto p-4 p-md-5 shadow-sm border">
+    <div class="d-flex justify-content-between align-items-start border-bottom pb-4 mb-4">
+      <div>
+        <div class="navbar-brand navbar-brand-custom mb-1">
+          <i class="bi bi-mortarboard-fill text-primary"></i>
+          <span>EduSphere</span>
+          <span class="badge-pro">PRO</span>
+        </div>
+        <div class="text-muted small">EduSphere Global Technologies Pvt Ltd.</div>
+        <div class="text-muted small">GSTIN: 27AABCE1234F1Z5</div>
+      </div>
+      <div class="text-end">
+        <h4 class="fw-bold text-main mb-1">TAX INVOICE</h4>
+        <div class="badge bg-success-subtle text-success border border-success-subtle mb-1">PAID IN FULL</div>
+        <div class="text-muted small">Invoice: <strong>{{ invoice.invoice_number }}</strong></div>
+        <div class="text-muted small">Date: {{ invoice.issued_date|date:"d M Y, H:i" }}</div>
+      </div>
+    </div>
+
+    <!-- Billed To -->
+    <div class="row g-3 mb-4">
+      <div class="col-sm-6">
+        <h6 class="text-muted small text-uppercase fw-bold">Billed To:</h6>
+        <div class="fw-bold text-main">{{ invoice.user.get_full_name|default:invoice.user.username }}</div>
+        <div class="text-muted small">Email: {{ invoice.user.email }}</div>
+        <div class="text-muted small">User ID: STU-{{ invoice.user.id }}</div>
+      </div>
+      <div class="col-sm-6 text-sm-end">
+        <h6 class="text-muted small text-uppercase fw-bold">Payment Details:</h6>
+        <div class="text-muted small">Transaction ID: <code>{{ invoice.payment.razorpay_payment_id|default:invoice.payment.order_id }}</code></div>
+        <div class="text-muted small">Method: Online (Razorpay)</div>
+      </div>
+    </div>
+
+    <!-- Line items -->
+    <table class="table table-bordered mb-4">
+      <thead class="table-light">
+        <tr>
+          <th>Description</th>
+          <th class="text-end" style="width: 140px;">Amount (INR)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <div class="fw-semibold text-main">{{ invoice.payment.course.title|default:invoice.payment.get_purpose_display }}</div>
+            <small class="text-muted">Accredited educational curriculum and digital learning materials</small>
+          </td>
+          <td class="text-end fw-semibold">₹{{ invoice.subtotal }}</td>
+        </tr>
+      </tbody>
+      <tfoot>
+        <tr>
+          <td class="text-end fw-semibold text-muted">Subtotal:</td>
+          <td class="text-end fw-semibold">₹{{ invoice.subtotal }}</td>
+        </tr>
+        <tr>
+          <td class="text-end fw-semibold text-muted">Integrated GST (18%):</td>
+          <td class="text-end fw-semibold">₹{{ invoice.tax_amount }}</td>
+        </tr>
+        <tr class="table-light">
+          <td class="text-end fw-bold text-main">Total Paid:</td>
+          <td class="text-end fw-bold text-primary fs-5">₹{{ invoice.total_amount }}</td>
+        </tr>
+      </tfoot>
+    </table>
+
+    <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+      <span class="text-muted small">This is a system generated receipt. No physical signature required.</span>
+      <button class="btn btn-primary" onclick="window.print()"><i class="bi bi-printer me-1"></i> Print Invoice</button>
+    </div>
+  </div>
+</div>
+{% endblock %}

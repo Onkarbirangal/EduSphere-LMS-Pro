@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+
+{% block title %}Blog, Placements & Testimonials - {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row g-4 mb-5">
+    <div class="col-lg-8">
+      <h2 class="fw-bold mb-2">EduSphere Blog &amp; Academic Insights</h2>
+      <p class="text-muted mb-4">Pedagogy articles, digital classroom engineering, and institute growth stories.</p>
+      <div class="d-flex flex-column gap-3">
+        {% for post in posts %}
+        <article class="card p-4 shadow-sm">
+          <span class="badge bg-primary-subtle text-primary align-self-start mb-2">{{ post.category }}</span>
+          <h5 class="fw-bold">{{ post.title }}</h5>
+          <p class="small text-muted mb-2">{{ post.excerpt }}</p>
+          <p class="small mb-0">{{ post.content|truncatechars:260 }}</p>
+        </article>
+        {% empty %}
+        <div class="card p-4 shadow-sm">
+          <h5 class="fw-bold">Inside Native LiveKit + HLS Streaming for Modern Campuses</h5>
+          <p class="small text-muted mb-0">Learn how EduSphere pairs sub-second WebRTC interaction with signed HLS VOD archives and adaptive Bitrate streaming inside one branded experience.</p>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="card p-4 shadow-sm mb-4">
+        <h5 class="fw-bold mb-3"><i class="bi bi-briefcase text-primary me-2" aria-hidden="true"></i> Placement Highlights</h5>
+        <p class="small text-muted mb-2">Active Hiring Partners: <strong>{{ placement_companies|length }}</strong> &bull; Open Roles: <strong>{{ open_jobs_count }}</strong></p>
+        <div class="d-flex flex-wrap gap-1 mb-3">
+          {% for comp in placement_companies %}
+            <span class="badge bg-light text-dark border">{{ comp.name }}</span>
+          {% endfor %}
+        </div>
+        <a href="{% url 'placement_portal' %}" class="btn btn-sm btn-outline-primary w-100">Open Placement Portal</a>
+      </div>
+
+      <div class="card p-4 shadow-sm">
+        <h5 class="fw-bold mb-3"><i class="bi bi-chat-quote text-success me-2" aria-hidden="true"></i> Student Testimonials</h5>
+        {% for rev in testimonials %}
+        <div class="border-bottom py-2 small">
+          <div class="fw-semibold">{{ rev.user.get_full_name|default:rev.user.username }} ({{ rev.rating }}/5)</div>
+          <div class="text-muted">{{ rev.comment|truncatechars:120 }}</div>
+        </div>
+        {% empty %}
+        <p class="small text-muted mb-0">Verified learner testimonials appear after course reviews.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

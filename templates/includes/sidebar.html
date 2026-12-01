@@ -1,0 +1,278 @@
+<div class="portal-sidebar" aria-label="Portal Navigation Sidebar">
+  <div class="sidebar-header d-flex align-items-center justify-content-between">
+    <a href="/" class="navbar-brand navbar-brand-custom text-white text-decoration-none">
+      {% if active_institute and active_institute.logo %}
+        <img src="{{ active_institute.logo.url }}" alt="{{ SITE_NAME }}" style="height: 28px; width: auto;" class="rounded">
+      {% else %}
+        <i class="bi bi-mortarboard-fill text-primary" aria-hidden="true"></i>
+      {% endif %}
+      <span class="sidebar-brand-text text-truncate" style="max-width: 145px;">{{ SITE_NAME|default:'EduSphere' }}</span>
+      <span class="badge-pro">PRO</span>
+    </a>
+    <button class="btn btn-sm text-white d-lg-none" id="sidebarCloseBtn" type="button" aria-label="Close sidebar"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+  </div>
+
+  <div class="sidebar-search-wrap px-3 pt-2 pb-1">
+    <input type="search" id="sidebarFilterInput" class="form-control form-control-sm sidebar-search-input" placeholder="Filter menu..." aria-label="Filter navigation menu">
+  </div>
+
+  <ul class="sidebar-menu">
+    <!-- UNIVERSAL SMART LEARNING & HELP -->
+    <div class="sidebar-category">Smart Learning &amp; Support</div>
+    <li class="nav-item">
+      <a class="nav-link {% if active_menu == 'watch_hub' %}active{% endif %}" href="{% url 'watch_hub' %}">
+        <i class="bi bi-play-btn-fill text-danger" aria-hidden="true"></i> Video &amp; Live Hub
+      </a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link {% if active_menu == 'ai_hub' %}active{% endif %}" href="{% url 'ai_hub' %}">
+        <i class="bi bi-stars text-info" aria-hidden="true"></i> {{ ui_labels.ai_tutor }}
+      </a>
+    </li>
+    <li class="nav-item"><a class="nav-link {% if active_menu == 'ai_agents' %}active{% endif %}" href="{% url 'ai_agents' %}"><i class="bi bi-robot text-primary" aria-hidden="true"></i> 10-Agent AI Suite</a></li>
+    <li class="nav-item"><a class="nav-link {% if active_menu == 'ai_knowledge' %}active{% endif %}" href="{% url 'ai_knowledge' %}"><i class="bi bi-database-check" aria-hidden="true"></i> AI RAG Knowledge</a></li>
+    <li class="nav-item"><a class="nav-link {% if active_menu == 'ai_coding_lab' %}active{% endif %}" href="{% url 'ai_coding_lab' %}"><i class="bi bi-terminal" aria-hidden="true"></i> AI Coding &amp; SQL Lab</a></li>
+    <li class="nav-item"><a class="nav-link {% if active_menu == 'ai_voice' %}active{% endif %}" href="{% url 'ai_voice_center' %}"><i class="bi bi-mic" aria-hidden="true"></i> AI Voice Practice</a></li>
+    <li class="nav-item">
+      <a class="nav-link {% if active_menu == 'calendar' %}active{% endif %}" href="{% url 'master_calendar' %}">
+        <i class="bi bi-calendar3" aria-hidden="true"></i> {{ ui_labels.calendar }}
+      </a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link {% if active_menu == 'tasks' %}active{% endif %}" href="{% url 'tasks_list' %}">
+        <i class="bi bi-check2-square" aria-hidden="true"></i> Tasks &amp; Projects
+      </a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link {% if active_menu == 'messages' %}active{% endif %}" href="{% url 'messaging_hub' %}">
+        <i class="bi bi-chat-left-text" aria-hidden="true"></i> {{ ui_labels.messages }}
+      </a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link {% if active_menu == 'automation_center' %}active{% endif %}" href="{% url 'automation_center' %}">
+        <i class="bi bi-lightning-charge text-warning" aria-hidden="true"></i> Automation &amp; Alerts
+      </a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link {% if active_menu == 'help_center' %}active{% endif %}" href="{% url 'help_center' %}">
+        <i class="bi bi-life-preserver text-success" aria-hidden="true"></i> {{ ui_labels.help_center|default:'Help Center' }}
+      </a>
+    </li>
+
+    <!-- SUPER ADMIN / INSTITUTE / BRANCH / ACADEMIC COORDINATOR -->
+    {% if user.is_superadmin or user.role in 'INSTITUTE_OWNER,INSTITUTE_ADMIN,PRINCIPAL,HOD,BRANCH_ADMIN,ACADEMIC_COORDINATOR' %}
+      <div class="sidebar-category">Tracking &amp; Oversight</div>
+      <li class="nav-item">
+        <a class="nav-link {% if active_menu == 'admin_dashboard' %}active{% endif %}" href="{% url 'admin_dashboard' %}">
+          <i class="bi bi-speedometer2" aria-hidden="true"></i> Executive Dashboard
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if active_menu == 'admin_tracking' %}active{% endif %}" href="{% url 'admin_tracking' %}">
+          <i class="bi bi-speedometer" aria-hidden="true"></i> Centralized Tracking
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if active_menu == 'class_sessions' %}active{% endif %}" href="{% url 'admin_class_sessions' %}">
+          <i class="bi bi-calendar-check" aria-hidden="true"></i> Class Sessions
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if active_menu == 'conflicts' %}active{% endif %}" href="{% url 'admin_conflicts' %}">
+          <i class="bi bi-exclamation-triangle" aria-hidden="true"></i> Schedule Conflicts
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if active_menu == 'reports' %}active{% endif %}" href="{% url 'admin_advanced_reports' %}">
+          <i class="bi bi-file-earmark-bar-graph" aria-hidden="true"></i> Advanced Reports
+        </a>
+      </li>
+
+      <div class="sidebar-category">Administration &amp; CRM</div>
+      <li class="nav-item">
+        <a class="nav-link {% if active_menu == 'user_management' %}active{% endif %}" href="{% url 'admin_users' %}">
+          <i class="bi bi-people" aria-hidden="true"></i> User Management
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if active_menu == 'course_management' %}active{% endif %}" href="{% url 'admin_courses' %}">
+          <i class="bi bi-journal-richtext" aria-hidden="true"></i> Courses &amp; Syllabus
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if active_menu == 'institutes_management' %}active{% endif %}" href="{% url 'admin_institutes' %}">
+          <i class="bi bi-buildings" aria-hidden="true"></i> Institutes &amp; Branches
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if active_menu == 'batch_management' %}active{% endif %}" href="{% url 'admin_batches' %}">
+          <i class="bi bi-diagram-3" aria-hidden="true"></i> Batches &amp; Timetables
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if active_menu == 'promotion' %}active{% endif %}" href="{% url 'academic_promotion' %}">
+          <i class="bi bi-mortarboard" aria-hidden="true"></i> {{ ui_labels.promotion|default:'Academic Promotion' }}
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if active_menu == 'branding' %}active{% endif %}" href="{% url 'branding_studio' %}">
+          <i class="bi bi-palette2" aria-hidden="true"></i> {{ ui_labels.branding|default:'Institute Branding' }}
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if active_menu == 'admissions_crm' %}active{% endif %}" href="{% url 'admissions_crm' %}">
+          <i class="bi bi-funnel" aria-hidden="true"></i> Admission CRM
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if active_menu == 'admissions' %}active{% endif %}" href="{% url 'admissions_portal' %}">
+          <i class="bi bi-person-plus" aria-hidden="true"></i> Admissions &amp; Transfers
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if active_menu == 'control_center' %}active{% endif %}" href="{% url 'admin_control_center' %}">
+          <i class="bi bi-sliders2" aria-hidden="true"></i> {{ ui_labels.control_center }}
+        </a>
+      </li>
+      <li class="nav-item"><a class="nav-link {% if active_menu == 'ai_super_admin' %}active{% endif %}" href="{% url 'ai_super_admin' %}"><i class="bi bi-cpu text-info" aria-hidden="true"></i> AI Control Center</a></li>
+      <li class="nav-item">
+        <a class="nav-link {% if active_menu == 'system_health' %}active{% endif %}" href="{% url 'system_health' %}">
+          <i class="bi bi-heart-pulse" aria-hidden="true"></i> {{ ui_labels.system_health }}
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if active_menu == 'integrations_center' %}active{% endif %}" href="{% url 'integrations_center' %}">
+          <i class="bi bi-hdd-network" aria-hidden="true"></i> Integrations &amp; API Keys
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if active_menu == 'admin_video_control' %}active{% endif %}" href="{% url 'admin_video_control' %}">
+          <i class="bi bi-camera-reels" aria-hidden="true"></i> Video &amp; Stream Control
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if active_menu == 'live_classes' %}active{% endif %}" href="{% url 'admin_live_classes' %}">
+          <i class="bi bi-broadcast" aria-hidden="true"></i> Live Classrooms
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if active_menu == 'examinations' %}active{% endif %}" href="{% url 'admin_examinations' %}">
+          <i class="bi bi-patch-question" aria-hidden="true"></i> Exams &amp; Question Banks
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if active_menu == 'attendance' %}active{% endif %}" href="{% url 'admin_attendance' %}">
+          <i class="bi bi-calendar-check" aria-hidden="true"></i> Attendance Tracking
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if active_menu == 'certificates' %}active{% endif %}" href="{% url 'admin_certificates' %}">
+          <i class="bi bi-award" aria-hidden="true"></i> Certificate Management
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if active_menu == 'api_docs' %}active{% endif %}" href="{% url 'api_docs' %}">
+          <i class="bi bi-braces" aria-hidden="true"></i> {{ ui_labels.api_docs }}
+        </a>
+      </li>
+    {% endif %}
+
+    <!-- SPECIALIZED STAFF & DEPARTMENT PORTAL LINKS -->
+    {% if user.is_superadmin or user.role in 'INSTITUTE_OWNER,INSTITUTE_ADMIN,BRANCH_ADMIN,ACCOUNTANT,HR_MANAGER,LIBRARIAN,TRANSPORT_MANAGER,HOSTEL_WARDEN,PLACEMENT_OFFICER,SUPPORT_AGENT,SUPPORT_STAFF' %}
+      <div class="sidebar-category">Campus &amp; Operations ERP</div>
+      {% if user.is_superadmin or user.role in 'INSTITUTE_OWNER,INSTITUTE_ADMIN,BRANCH_ADMIN,ACCOUNTANT' %}
+        <li class="nav-item"><a class="nav-link {% if active_menu == 'finance' %}active{% endif %}" href="{% url 'finance_dashboard' %}"><i class="bi bi-bank" aria-hidden="true"></i> {{ ui_labels.finance }}</a></li>
+        <li class="nav-item"><a class="nav-link {% if active_menu == 'payments' %}active{% endif %}" href="{% url 'admin_payments' %}"><i class="bi bi-credit-card-2-front" aria-hidden="true"></i> Razorpay &amp; Fees</a></li>
+        <li class="nav-item"><a class="nav-link {% if active_menu == 'procurement' %}active{% endif %}" href="{% url 'procurement_portal' %}"><i class="bi bi-cart-check" aria-hidden="true"></i> {{ ui_labels.procurement|default:'Vendors & Purchases' }}</a></li>
+      {% endif %}
+      {% if user.is_superadmin or user.role in 'INSTITUTE_OWNER,INSTITUTE_ADMIN,HR_MANAGER' %}
+        <li class="nav-item"><a class="nav-link {% if active_menu == 'hr_payroll' %}active{% endif %}" href="{% url 'hr_dashboard' %}"><i class="bi bi-person-badge" aria-hidden="true"></i> {{ ui_labels.hr_payroll }}</a></li>
+      {% endif %}
+      {% if user.is_superadmin or user.role in 'INSTITUTE_OWNER,INSTITUTE_ADMIN,BRANCH_ADMIN,LIBRARIAN' %}
+        <li class="nav-item"><a class="nav-link {% if active_menu == 'library' %}active{% endif %}" href="{% url 'admin_library' %}"><i class="bi bi-book-half" aria-hidden="true"></i> Library &amp; Book Store</a></li>
+      {% endif %}
+      {% if user.is_superadmin or user.role in 'INSTITUTE_OWNER,INSTITUTE_ADMIN,BRANCH_ADMIN,TRANSPORT_MANAGER' %}
+        <li class="nav-item"><a class="nav-link {% if active_menu == 'transport' %}active{% endif %}" href="{% url 'transport_erp' %}"><i class="bi bi-bus-front" aria-hidden="true"></i> Transport &amp; Fleet</a></li>
+      {% endif %}
+      {% if user.is_superadmin or user.role in 'INSTITUTE_OWNER,INSTITUTE_ADMIN,BRANCH_ADMIN,HOSTEL_WARDEN' %}
+        <li class="nav-item"><a class="nav-link {% if active_menu == 'hostel' %}active{% endif %}" href="{% url 'hostel_erp' %}"><i class="bi bi-house-door" aria-hidden="true"></i> Hostel &amp; Mess</a></li>
+      {% endif %}
+      {% if user.is_superadmin or user.role in 'INSTITUTE_OWNER,INSTITUTE_ADMIN,BRANCH_ADMIN,PLACEMENT_OFFICER' %}
+        <li class="nav-item"><a class="nav-link {% if active_menu == 'placement' %}active{% endif %}" href="{% url 'placement_portal' %}"><i class="bi bi-briefcase" aria-hidden="true"></i> {{ ui_labels.placement }}</a></li>
+      {% endif %}
+      <li class="nav-item"><a class="nav-link {% if active_menu == 'inventory' %}active{% endif %}" href="{% url 'inventory_erp' %}"><i class="bi bi-pc-display" aria-hidden="true"></i> Inventory &amp; Assets</a></li>
+    {% endif %}
+
+    <!-- TEACHER / ASSISTANT TEACHER / CONTENT MANAGER -->
+    {% if user.is_teacher_user or user.role == 'CONTENT_MANAGER' %}
+      <div class="sidebar-category">Instructor Workspace</div>
+      <li class="nav-item"><a class="nav-link {% if active_menu == 'teacher_dashboard' %}active{% endif %}" href="{% url 'teacher_dashboard' %}"><i class="bi bi-speedometer" aria-hidden="true"></i> Teacher Dashboard</a></li>
+      <li class="nav-item"><a class="nav-link {% if active_menu == 'ai_studio' %}active{% endif %}" href="{% url 'ai_studio' %}"><i class="bi bi-magic text-info" aria-hidden="true"></i> AI Content Studio</a></li>
+      <li class="nav-item"><a class="nav-link {% if active_menu == 'live_studio' %}active{% endif %}" href="{% url 'live_studio' %}"><i class="bi bi-broadcast text-danger" aria-hidden="true"></i> Live Broadcast Studio</a></li>
+      <li class="nav-item"><a class="nav-link {% if active_menu == 'teacher_videos' %}active{% endif %}" href="{% url 'teacher_videos' %}"><i class="bi bi-film" aria-hidden="true"></i> Video &amp; Recording Manager</a></li>
+      <li class="nav-item"><a class="nav-link {% if active_menu == 'teacher_schedule' %}active{% endif %}" href="{% url 'teacher_schedule' %}"><i class="bi bi-calendar2-range" aria-hidden="true"></i> Faculty Timetable</a></li>
+      <li class="nav-item"><a class="nav-link {% if active_menu == 'teacher_courses' %}active{% endif %}" href="{% url 'teacher_courses' %}"><i class="bi bi-book" aria-hidden="true"></i> My Courses &amp; Syllabus</a></li>
+      <li class="nav-item"><a class="nav-link {% if active_menu == 'teacher_live' %}active{% endif %}" href="{% url 'teacher_live_classes' %}"><i class="bi bi-camera-video" aria-hidden="true"></i> Schedule Live Classes</a></li>
+      <li class="nav-item"><a class="nav-link {% if active_menu == 'teacher_exams' %}active{% endif %}" href="{% url 'teacher_exams' %}"><i class="bi bi-ui-checks" aria-hidden="true"></i> Question Papers &amp; Tests</a></li>
+      <li class="nav-item"><a class="nav-link {% if active_menu == 'teacher_assignments' %}active{% endif %}" href="{% url 'teacher_assignments' %}"><i class="bi bi-journal-check" aria-hidden="true"></i> Evaluate Assignments</a></li>
+      <li class="nav-item"><a class="nav-link {% if active_menu == 'teacher_attendance' %}active{% endif %}" href="{% url 'teacher_attendance' %}"><i class="bi bi-qr-code-scan" aria-hidden="true"></i> Mark Attendance</a></li>
+      <li class="nav-item"><a class="nav-link {% if active_menu == 'teacher_materials' %}active{% endif %}" href="{% url 'teacher_materials' %}"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Study Materials</a></li>
+    {% endif %}
+
+    <!-- PARENT PORTAL -->
+    {% if user.is_parent_user %}
+      <div class="sidebar-category">Parent &amp; Guardian</div>
+      <li class="nav-item"><a class="nav-link {% if active_menu == 'parent_dashboard' %}active{% endif %}" href="{% url 'parent_dashboard' %}"><i class="bi bi-people-fill" aria-hidden="true"></i> Child Progress Dashboard</a></li>
+      <li class="nav-item"><a class="nav-link {% if active_menu == 'ptm' %}active{% endif %}" href="{% url 'ptm_portal' %}"><i class="bi bi-calendar2-heart" aria-hidden="true"></i> {{ ui_labels.ptm|default:'Parent-Teacher Meetings' }}</a></li>
+      <li class="nav-item"><a class="nav-link {% if active_menu == 'document_center' %}active{% endif %}" href="{% url 'document_center' %}"><i class="bi bi-folder-check" aria-hidden="true"></i> {{ ui_labels.document_center|default:'Document Center' }}</a></li>
+      <li class="nav-item"><a class="nav-link {% if active_menu == 'scholarships' %}active{% endif %}" href="{% url 'scholarships_portal' %}"><i class="bi bi-award" aria-hidden="true"></i> {{ ui_labels.scholarships|default:'Scholarships' }}</a></li>
+    {% endif %}
+
+    <!-- STUDENT PORTAL NAVIGATION -->
+    {% if user.is_student_user %}
+      <div class="sidebar-category">Student Learning</div>
+      <li class="nav-item"><a class="nav-link {% if active_menu == 'student_dashboard' %}active{% endif %}" href="{% url 'student_dashboard' %}"><i class="bi bi-mortarboard" aria-hidden="true"></i> Student Dashboard</a></li>
+      <li class="nav-item"><a class="nav-link {% if active_menu == 'student_courses' %}active{% endif %}" href="{% url 'student_my_courses' %}"><i class="bi bi-play-circle" aria-hidden="true"></i> My Enrolled Courses</a></li>
+      <li class="nav-item"><a class="nav-link {% if active_menu == 'student_schedule' %}active{% endif %}" href="{% url 'student_schedule' %}"><i class="bi bi-clock-history" aria-hidden="true"></i> My Timetable &amp; Goals</a></li>
+      <li class="nav-item"><a class="nav-link {% if active_menu == 'student_live' %}active{% endif %}" href="{% url 'student_live_classes' %}"><i class="bi bi-broadcast-pin" aria-hidden="true"></i> Live Lectures</a></li>
+      <li class="nav-item"><a class="nav-link {% if active_menu == 'student_exams' %}active{% endif %}" href="{% url 'student_exams' %}"><i class="bi bi-pencil-square" aria-hidden="true"></i> Online Examinations</a></li>
+      <li class="nav-item"><a class="nav-link {% if active_menu == 'student_assignments' %}active{% endif %}" href="{% url 'student_assignments' %}"><i class="bi bi-file-earmark-text" aria-hidden="true"></i> Assignments</a></li>
+      <li class="nav-item"><a class="nav-link {% if active_menu == 'student_materials' %}active{% endif %}" href="{% url 'student_materials' %}"><i class="bi bi-folder2-open" aria-hidden="true"></i> Notes &amp; PDFs</a></li>
+      <li class="nav-item"><a class="nav-link {% if active_menu == 'student_attendance' %}active{% endif %}" href="{% url 'student_attendance' %}"><i class="bi bi-calendar2-check" aria-hidden="true"></i> Attendance Record</a></li>
+      <li class="nav-item"><a class="nav-link {% if active_menu == 'student_certificates' %}active{% endif %}" href="{% url 'student_certificates' %}"><i class="bi bi-award-fill" aria-hidden="true"></i> My Certificates</a></li>
+      <li class="nav-item"><a class="nav-link {% if active_menu == 'student_payments' %}active{% endif %}" href="{% url 'student_payments' %}"><i class="bi bi-receipt" aria-hidden="true"></i> Receipts &amp; Fees</a></li>
+      <li class="nav-item"><a class="nav-link {% if active_menu == 'gamification' %}active{% endif %}" href="{% url 'gamification_portal' %}"><i class="bi bi-trophy" aria-hidden="true"></i> {{ ui_labels.gamification }}</a></li>
+      <li class="nav-item"><a class="nav-link {% if active_menu == 'placement' %}active{% endif %}" href="{% url 'placement_portal' %}"><i class="bi bi-briefcase" aria-hidden="true"></i> {{ ui_labels.placement }}</a></li>
+    {% endif %}
+
+    <!-- CAMPUS LIFE, LABS, ID CARDS & GRIEVANCES (ALL PORTAL USERS) -->
+    <div class="sidebar-category">Campus Services &amp; Records</div>
+    <li class="nav-item"><a class="nav-link {% if active_menu == 'document_center' %}active{% endif %}" href="{% url 'document_center' %}"><i class="bi bi-file-earmark-check" aria-hidden="true"></i> {{ ui_labels.document_center|default:'Document Center' }}</a></li>
+    <li class="nav-item"><a class="nav-link {% if active_menu == 'id_cards' %}active{% endif %}" href="{% url 'id_cards_portal' %}"><i class="bi bi-qr-code" aria-hidden="true"></i> {{ ui_labels.id_cards|default:'Digital ID Cards' }}</a></li>
+    <li class="nav-item"><a class="nav-link {% if active_menu == 'ptm' %}active{% endif %}" href="{% url 'ptm_portal' %}"><i class="bi bi-calendar2-heart" aria-hidden="true"></i> {{ ui_labels.ptm|default:'Parent-Teacher Meetings' }}</a></li>
+    <li class="nav-item"><a class="nav-link {% if active_menu == 'scholarships' %}active{% endif %}" href="{% url 'scholarships_portal' %}"><i class="bi bi-award" aria-hidden="true"></i> {{ ui_labels.scholarships|default:'Scholarships' }}</a></li>
+    <li class="nav-item"><a class="nav-link {% if active_menu == 'labs' %}active{% endif %}" href="{% url 'labs_portal' %}"><i class="bi bi-flask" aria-hidden="true"></i> {{ ui_labels.labs|default:'Laboratories' }}</a></li>
+    <li class="nav-item"><a class="nav-link {% if active_menu == 'university_governance' %}active{% endif %}" href="{% url 'university_governance' %}"><i class="bi bi-bank2" aria-hidden="true"></i> University &amp; NEP/CBCS</a></li>
+    <li class="nav-item"><a class="nav-link {% if active_menu == 'facility_booking' %}active{% endif %}" href="{% url 'facility_booking' %}"><i class="bi bi-building-check" aria-hidden="true"></i> Auditorium &amp; Rooms</a></li>
+    <li class="nav-item"><a class="nav-link {% if active_menu == 'health_safety' %}active{% endif %}" href="{% url 'health_safety' %}"><i class="bi bi-heart-pulse text-danger" aria-hidden="true"></i> Health &amp; Safety Support</a></li>
+    <li class="nav-item"><a class="nav-link {% if active_menu == 'grievances' %}active{% endif %}" href="{% url 'grievances_portal' %}"><i class="bi bi-shield-exclamation" aria-hidden="true"></i> {{ ui_labels.grievances|default:'Grievance Redressal' }}</a></li>
+    <li class="nav-item"><a class="nav-link {% if active_menu == 'exam_erp' %}active{% endif %}" href="{% url 'exam_erp' %}"><i class="bi bi-card-heading" aria-hidden="true"></i> Admit Cards &amp; Exam ERP</a></li>
+    <li class="nav-item"><a class="nav-link {% if active_menu == 'events' %}active{% endif %}" href="{% url 'events_portal' %}"><i class="bi bi-calendar-event" aria-hidden="true"></i> Events &amp; Workshops</a></li>
+    <li class="nav-item"><a class="nav-link {% if active_menu == 'alumni' %}active{% endif %}" href="{% url 'alumni_portal' %}"><i class="bi bi-mortarboard" aria-hidden="true"></i> Alumni Network</a></li>
+    <li class="nav-item"><a class="nav-link {% if active_menu == 'book_cart' %}active{% endif %}" href="{% url 'book_cart' %}"><i class="bi bi-cart3" aria-hidden="true"></i> Book Cart &amp; Store</a></li>
+    <li class="nav-item"><a class="nav-link {% if active_menu == 'privacy' %}active{% endif %}" href="{% url 'privacy_center' %}"><i class="bi bi-shield-check" aria-hidden="true"></i> Privacy &amp; Sessions</a></li>
+  </ul>
+
+  <!-- Sidebar Footer Profile -->
+  <div class="p-3 border-top border-secondary border-opacity-25 d-flex align-items-center gap-3">
+    <img src="{{ user.avatar_url }}" alt="{{ user.username }} Avatar" class="rounded-circle border border-primary flex-shrink-0" style="width: 40px; height: 40px; object-fit: cover;">
+    <div class="overflow-hidden flex-grow-1">
+      <div class="text-white fw-semibold small text-truncate">{{ user.get_full_name|default:user.username }}</div>
+      <div class="text-muted small text-truncate" style="font-size: 0.72rem;">{{ user.get_role_display }}</div>
+    </div>
+    <form method="POST" action="{% url 'logout' %}">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-sm btn-link text-danger p-0" title="Log Out" aria-label="Log Out"><i class="bi bi-box-arrow-right fs-5" aria-hidden="true"></i></button>
+    </form>
+  </div>
+</div>

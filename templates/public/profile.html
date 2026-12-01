@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+
+{% block title %}User Profile & Settings - EduSphere LMS Pro{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row g-4 justify-content-center">
+    <div class="col-lg-4">
+      <div class="card p-4 text-center shadow-sm">
+        <img src="{{ user.avatar_url }}" alt="Profile Avatar" class="rounded-circle border border-3 border-primary mb-3 mx-auto" style="width: 110px; height: 110px; object-fit: cover;">
+        <h5 class="fw-bold mb-1 text-main">{{ user.get_full_name|default:user.username }}</h5>
+        <div class="badge bg-primary-subtle text-primary border border-primary-subtle mb-3 align-self-center">{{ user.get_role_display }}</div>
+        <p class="text-muted small mb-3">{{ user.bio|default:'No biography added yet.' }}</p>
+        <div class="d-grid">
+          <a href="{% url 'portal_dispatch' %}" class="btn btn-outline-primary"><i class="bi bi-speedometer2 me-1"></i> Open Portal Dashboard</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-7">
+      <div class="card p-4 shadow-sm">
+        <h5 class="fw-bold mb-4 pb-2 border-bottom">Edit Profile & Contact Information</h5>
+        <form method="POST" enctype="multipart/form-data">
+          {% csrf_token %}
+          <div class="row g-3 mb-3">
+            <div class="col-sm-6">
+              <label class="form-label small fw-semibold text-muted">First Name</label>
+              <input type="text" name="first_name" class="form-control" value="{{ user.first_name }}">
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label small fw-semibold text-muted">Last Name</label>
+              <input type="text" name="last_name" class="form-control" value="{{ user.last_name }}">
+            </div>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-sm-6">
+              <label class="form-label small fw-semibold text-muted">Email</label>
+              <input type="email" name="email" class="form-control" value="{{ user.email }}">
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label small fw-semibold text-muted">Phone Number</label>
+              <input type="tel" name="phone" class="form-control" value="{{ user.phone|default:'' }}">
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label small fw-semibold text-muted">Short Bio / Overview</label>
+            <textarea name="bio" class="form-control" rows="2">{{ user.bio|default:'' }}</textarea>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label small fw-semibold text-muted">Profile Photo</label>
+            <input type="file" name="avatar" class="form-control" accept="image/*">
+          </div>
+
+          <div class="row g-3 mb-4">
+            <div class="col-sm-6">
+              <label class="form-label small fw-semibold text-muted">City</label>
+              <input type="text" name="city" class="form-control" value="{{ profile.city|default:'' }}">
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label small fw-semibold text-muted">State</label>
+              <input type="text" name="state" class="form-control" value="{{ profile.state|default:'' }}">
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-end">
+            <button type="submit" class="btn btn-primary px-4">Save Changes</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

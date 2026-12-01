@@ -1,0 +1,110 @@
+{% extends 'portal_base.html' %}
+
+{% block title %}{{ ui_labels.labs|default:'Laboratory Management' }} - {{ SITE_NAME }}{% endblock %}
+{% block page_title %}{{ ui_labels.labs|default:'Laboratory Management' }}{% endblock %}
+{% block page_subtitle %}Lab scheduling, equipment allocation, practical records, attendance &amp; maintenance{% endblock %}
+
+{% block portal_content %}
+<div class="row g-4">
+  {% if can_manage %}
+  <div class="col-lg-4">
+    <div class="card p-3 p-md-4 shadow-sm mb-4">
+      <h6 class="fw-bold mb-3"><i class="bi bi-flask text-primary me-2" aria-hidden="true"></i> Register Laboratory</h6>
+      <form method="POST" class="row g-2">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="create_lab">
+        <div class="col-12"><input type="text" name="name" class="form-control" placeholder="Lab Name (e.g. AI Computing Lab 1)" required></div>
+        <div class="col-7"><input type="text" name="lab_type" class="form-control" value="Computer & AI Lab"></div>
+        <div class="col-5"><input type="number" name="capacity" class="form-control" value="30"></div>
+        <div class="col-12"><button type="submit" class="btn btn-primary w-100">Create Lab</button></div>
+      </form>
+    </div>
+
+    <div class="card p-3 p-md-4 shadow-sm mb-4">
+      <h6 class="fw-bold mb-3"><i class="bi bi-cpu text-success me-2" aria-hidden="true"></i> Add Lab Equipment</h6>
+      <form method="POST" class="row g-2">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="add_equipment">
+        <div class="col-12">
+          <select name="laboratory_id" class="form-select" required>
+            {% for l in labs %}<option value="{{ l.id }}">{{ l.name }} ({{ l.code }})</option>{% endfor %}
+          </select>
+        </div>
+        <div class="col-8"><input type="text" name="name" class="form-control" placeholder="Equipment Name" required></div>
+        <div class="col-4"><input type="number" name="quantity" class="form-control" value="1"></div>
+        <div class="col-12"><button type="submit" class="btn btn-outline-success w-100">Add Equipment</button></div>
+      </form>
+    </div>
+
+    <div class="card p-3 p-md-4 shadow-sm">
+      <h6 class="fw-bold mb-3"><i class="bi bi-calendar-plus text-info me-2" aria-hidden="true"></i> Schedule Lab Session</h6>
+      <form method="POST" class="row g-2">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="schedule_lab">
+        <div class="col-12">
+          <select name="laboratory_id" class="form-select" required>
+            {% for l in labs %}<option value="{{ l.id }}">{{ l.name }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="col-12"><input type="text" name="session_title" class="form-control" placeholder="Practical Title" required></div>
+        <div class="col-12"><input type="date" name="scheduled_date" class="form-control" required></div>
+        <div class="col-6"><input type="time" name="start_time" class="form-control" value="10:00" required></div>
+        <div class="col-6"><input type="time" name="end_time" class="form-control" value="12:00" required></div>
+        <div class="col-12"><button type="submit" class="btn btn-outline-primary w-100">Schedule Lab</button></div>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="{% if can_manage %}col-lg-8{% else %}col-12{% endif %} d-flex flex-column gap-4">
+    <div class="card p-3 p-md-4 shadow-sm">
+      <h6 class="fw-bold mb-3">Laboratories &amp; Equipment Inventory</h6>
+      <div class="row g-3">
+        {% for lab in labs %}
+        <div class="col-md-6">
+          <div class="p-3 border rounded h-100 bg-body-tertiary">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <strong class="small">{{ lab.name }}</strong>
+              <span class="badge bg-primary">{{ lab.code }}</span>
+            </div>
+            <div class="small text-muted mb-2">{{ lab.lab_type }} &bull; Cap: {{ lab.capacity }}</div>
+            <div class="small">
+              {% for eq in lab.equipment_items.all %}
+                <span class="badge {% if eq.status == 'MAINTENANCE' %}bg-warning text-dark{% else %}bg-success-subtle text-success{% endif %} me-1 mb-1">
+                  {{ eq.name }} (x{{ eq.quantity }})
+                </span>
+              {% empty %}
+                <span class="text-muted">No equipment items logged.</span>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+        {% empty %}
+        <div class="col-12 text-muted small">No laboratories configured yet.</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="card p-3 p-md-4 shadow-sm">
+      <h6 class="fw-bold mb-3">Scheduled Lab Sessions &amp; Practical Records</h6>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle table-custom">
+          <thead><tr><th>Session</th><th>Laboratory</th><th>Date &amp; Time</th><th>Practicals Logged</th></tr></thead>
+          <tbody>
+            {% for s in schedules %}
+            <tr>
+              <td class="small fw-semibold">{{ s.session_title }}</td>
+              <td class="small">{{ s.laboratory.name }}</td>
+              <td class="small">{{ s.scheduled_date }} ({{ s.start_time }}–{{ s.end_time }})</td>
+              <td class="small">{{ s.practical_records.count }} record(s)</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="text-center text-muted py-4">No lab sessions scheduled yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

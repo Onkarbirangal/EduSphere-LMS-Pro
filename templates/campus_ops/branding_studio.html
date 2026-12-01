@@ -1,0 +1,46 @@
+{% extends 'portal_base.html' %}
+
+{% block title %}{{ ui_labels.branding|default:'Custom Institute Branding' }} - {{ SITE_NAME }}{% endblock %}
+{% block page_title %}{{ ui_labels.branding|default:'Custom Institute Branding Studio' }}{% endblock %}
+{% block page_subtitle %}Customize institute name, logo, primary/accent colors, domain, certificates &amp; email branding{% endblock %}
+
+{% block portal_content %}
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card p-3 p-md-4 shadow-sm">
+      <h6 class="fw-bold mb-3"><i class="bi bi-palette2 text-primary me-2" aria-hidden="true"></i> White-Label Theme &amp; Identity</h6>
+      <form method="POST" enctype="multipart/form-data" class="row g-3">
+        {% csrf_token %}
+        <div class="col-12"><label class="form-label small fw-semibold">Institute Display Name</label><input type="text" name="institute_name" class="form-control" value="{{ institute.name|default:'EduSphere LMS Pro' }}" required></div>
+        <div class="col-6"><label class="form-label small fw-semibold">Primary Color</label><input type="color" name="primary_color" class="form-control form-control-color w-100" value="{{ cfg.primary_color|default:'#2563eb' }}"></div>
+        <div class="col-6"><label class="form-label small fw-semibold">Accent Color</label><input type="color" name="accent_color" class="form-control form-control-color w-100" value="{{ cfg.accent_color|default:'#0ea5e9' }}"></div>
+        <div class="col-12"><label class="form-label small fw-semibold">Portal Tagline</label><input type="text" name="tagline" class="form-control" value="{{ cfg.tagline|default:'' }}"></div>
+        <div class="col-md-6"><label class="form-label small fw-semibold">Custom Domain</label><input type="text" name="custom_domain" class="form-control" value="{{ cfg.custom_domain|default:'' }}" placeholder="learn.yourinstitute.edu"></div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">Default Language</label>
+          <select name="default_language" class="form-select">
+            <option value="en" {% if cfg.default_language == 'en' %}selected{% endif %}>English</option>
+            <option value="mr" {% if cfg.default_language == 'mr' %}selected{% endif %}>Marathi (मराठी)</option>
+            <option value="hi" {% if cfg.default_language == 'hi' %}selected{% endif %}>Hindi (हिंदी)</option>
+          </select>
+        </div>
+        <div class="col-md-6"><label class="form-label small fw-semibold">Contact Email</label><input type="email" name="contact_email" class="form-control" value="{{ cfg.contact_email|default:institute.email }}"></div>
+        <div class="col-md-6"><label class="form-label small fw-semibold">Contact Phone</label><input type="text" name="contact_phone" class="form-control" value="{{ cfg.contact_phone|default:institute.phone }}"></div>
+        <div class="col-12"><label class="form-label small fw-semibold">Certificate Subtitle</label><input type="text" name="certificate_subtitle" class="form-control" value="{{ cfg.certificate_subtitle|default:'Verified Academic Achievement' }}"></div>
+        <div class="col-12"><label class="form-label small fw-semibold">Email Footer Text</label><input type="text" name="email_footer_text" class="form-control" value="{{ cfg.email_footer_text|default:'Sent securely via EduSphere LMS Pro' }}"></div>
+        <div class="col-12"><label class="form-label small fw-semibold">Institute Logo (Optional)</label><input type="file" name="logo" class="form-control" accept="image/*"></div>
+        <div class="col-12"><button type="submit" class="btn btn-primary w-100">Apply Branding Globally</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card p-3 p-md-4 shadow-sm mb-4">
+      <h6 class="fw-bold mb-3"><i class="bi bi-envelope-paper text-success me-2" aria-hidden="true"></i> Branded Email Template Preview</h6>
+      <div class="border rounded p-2 bg-white overflow-auto">
+        {{ sample_email_html|safe }}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

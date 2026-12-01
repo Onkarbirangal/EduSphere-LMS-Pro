@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+
+{% block title %}Verify Campus ID Card - {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="container py-5" style="max-width: 640px;">
+  <div class="card p-4 shadow-sm mb-4">
+    <h4 class="fw-bold mb-2"><i class="bi bi-qr-code-scan text-primary me-2" aria-hidden="true"></i> Official Campus ID Verification</h4>
+    <p class="small text-muted mb-3">Verify authentic Student, Teacher, or Staff ID cards by QR token or card number.</p>
+    <form method="GET" action="{% url 'verify_id_card' %}" class="input-group">
+      <input type="text" name="token" value="{{ token_q }}" class="form-control" placeholder="Enter QR UUID or EDU-... card number" aria-label="ID Card Token">
+      <button type="submit" class="btn btn-primary">Verify ID</button>
+    </form>
+  </div>
+
+  {% if searched %}
+    {% if card %}
+    <div class="card border-success shadow-sm p-4">
+      <div class="d-flex align-items-center gap-3 mb-3">
+        <span class="badge bg-success p-2"><i class="bi bi-patch-check-fill fs-5" aria-hidden="true"></i></span>
+        <div>
+          <h5 class="fw-bold mb-0 text-success">Verified Active Identity Card</h5>
+          <div class="small text-muted">{{ card.card_number }} &bull; {{ card.get_card_type_display }}</div>
+        </div>
+      </div>
+      <div class="row g-2 small">
+        <div class="col-sm-6"><strong>Holder:</strong> {{ card.user.get_full_name|default:card.user.username }}</div>
+        <div class="col-sm-6"><strong>Role:</strong> {{ card.user.get_role_display }}</div>
+        <div class="col-sm-6"><strong>Dept / Batch:</strong> {{ card.department_or_batch|default:"General" }}</div>
+        <div class="col-sm-6"><strong>Valid Until:</strong> {{ card.valid_until|default:"Active" }}</div>
+      </div>
+    </div>
+    {% else %}
+    <div class="alert alert-danger shadow-sm">
+      <i class="bi bi-x-octagon-fill me-2" aria-hidden="true"></i> No active Digital ID Card matches <strong>{{ token_q }}</strong>.
+    </div>
+    {% endif %}
+  {% endif %}
+</div>
+{% endblock %}

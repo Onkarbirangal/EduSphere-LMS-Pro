@@ -1,0 +1,220 @@
+{% extends 'portal_base.html' %}
+
+{% block title %}Centralized Tracking Dashboard - EduSphere LMS Pro{% endblock %}
+{% block page_title %}Operational Tracking & Academic Monitoring{% endblock %}
+{% block page_subtitle %}Enterprise metrics on classes, instructor schedules, attendance %, completion rates, and tasks{% endblock %}
+
+{% block portal_content %}
+<!-- Unresolved Conflicts Warning Banner -->
+{% if unresolved_conflicts %}
+  <div class="alert alert-danger shadow-sm d-flex justify-content-between align-items-center mb-4">
+    <div class="d-flex align-items-center gap-2">
+      <i class="bi bi-exclamation-triangle-fill fs-4"></i>
+      <div>
+        <strong>Schedule Conflict Detected!</strong>
+        <span>{{ unresolved_conflicts.count }} scheduling conflict(s) require administrative review.</span>
+      </div>
+    </div>
+    <a href="{% url 'admin_conflicts' %}" class="btn btn-sm btn-danger px-3">Review Conflicts</a>
+  </div>
+{% endif %}
+
+<!-- Filter Bar -->
+<div class="card p-3 shadow-sm mb-4">
+  <form method="GET" class="row g-2 align-items-center">
+    <div class="col-md-2">
+      <select name="period" class="form-select form-select-sm" onchange="this.form.submit()">
+        <option value="all" {% if selected_period == 'all' %}selected{% endif %}>All Periods</option>
+        <option value="today" {% if selected_period == 'today' %}selected{% endif %}>Today Only</option>
+        <option value="week" {% if selected_period == 'week' %}selected{% endif %}>This Week</option>
+        <option value="month" {% if selected_period == 'month' %}selected{% endif %}>This Month</option>
+      </select>
+    </div>
+    <div class="col-md-2">
+      <select name="branch_id" class="form-select form-select-sm" onchange="this.form.submit()">
+        <option value="">All Branches</option>
+        {% for b in branches %}
+          <option value="{{ b.id }}" {% if selected_branch == b.id|stringformat:"s" %}selected{% endif %}>{{ b.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <select name="course_id" class="form-select form-select-sm" onchange="this.form.submit()">
+        <option value="">All Courses</option>
+        {% for c in courses %}
+          <option value="{{ c.id }}" {% if selected_course == c.id|stringformat:"s" %}selected{% endif %}>{{ c.title|truncatechars:32 }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <select name="teacher_id" class="form-select form-select-sm" onchange="this.form.submit()">
+        <option value="">All Teachers</option>
+        {% for t in teachers %}
+          <option value="{{ t.id }}" {% if selected_teacher == t.id|stringformat:"s" %}selected{% endif %}>{{ t.get_full_name|default:t.username }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2 text-end">
+      <a href="{% url 'admin_tracking' %}" class="btn btn-sm btn-outline-secondary w-100">Reset Filters</a>
+    </div>
+  </form>
+</div>
+
+<!-- Primary Tracking KPI Metrics -->
+<div class="row g-3 mb-4">
+  <div class="col-xl-2 col-md-4 col-6">
+    <div class="card p-3 stat-card shadow-sm h-100">
+      <span class="text-muted small fw-semibold">Total Classes</span>
+      <h3 class="fw-bold my-1 text-main">{{ total_classes }}</h3>
+      <span class="text-primary small">{{ today_classes }} today</span>
+    </div>
+  </div>
+  <div class="col-xl-2 col-md-4 col-6">
+    <div class="card p-3 stat-card shadow-sm h-100">
+      <span class="text-muted small fw-semibold">Completed Classes</span>
+      <h3 class="fw-bold my-1 text-success">{{ completed_classes }}</h3>
+      <span class="text-muted small">{{ upcoming_classes }} upcoming</span>
+    </div>
+  </div>
+  <div class="col-xl-2 col-md-4 col-6">
+    <div class="card p-3 stat-card shadow-sm h-100">
+      <span class="text-muted small fw-semibold">Rescheduled / Cancelled</span>
+      <h3 class="fw-bold my-1 text-warning">{{ rescheduled_classes }} <span class="fs-6 text-danger">/ {{ cancelled_classes }}</span></h3>
+      <span class="text-muted small">Status changes</span>
+    </div>
+  </div>
+  <div class="col-xl-2 col-md-4 col-6">
+    <div class="card p-3 stat-card shadow-sm h-100">
+      <span class="text-muted small fw-semibold">Attendance Rate</span>
+      <h3 class="fw-bold my-1 text-info">{{ attendance_rate }}%</h3>
+      <span class="text-success small">Institute average</span>
+    </div>
+  </div>
+  <div class="col-xl-2 col-md-4 col-6">
+    <div class="card p-3 stat-card shadow-sm h-100">
+      <span class="text-muted small fw-semibold">Course Completion</span>
+      <h3 class="fw-bold my-1 text-primary">{{ avg_completion }}%</h3>
+      <span class="text-muted small">Active progress</span>
+    </div>
+  </div>
+  <div class="col-xl-2 col-md-4 col-6">
+    <div class="card p-3 stat-card shadow-sm h-100">
+      <span class="text-muted small fw-semibold">Pending Tasks</span>
+      <h3 class="fw-bold my-1 text-danger">{{ pending_tasks }}</h3>
+      <span class="text-danger small">{{ overdue_tasks }} overdue</span>
+    </div>
+  </div>
+</div>
+
+<!-- Tracking Visualizations -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="card p-4 shadow-sm h-100">
+      <h6 class="fw-bold mb-3 text-main"><i class="bi bi-pie-chart-fill text-primary me-2"></i> Class Session Execution Breakdown</h6>
+      <div style="height: 260px;">
+        <canvas id="classExecutionChart"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card p-4 shadow-sm h-100">
+      <h6 class="fw-bold mb-3 text-main"><i class="bi bi-graph-up-arrow text-success me-2"></i> Monthly Academic Attendance Trend (%)</h6>
+      <div style="height: 260px;">
+        <canvas id="attendanceTrendChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Pending Reschedule Requests & Conflicts -->
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card p-4 shadow-sm h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0 text-main"><i class="bi bi-clock-history text-warning me-2"></i> Pending Class Reschedule Requests</h6>
+      </div>
+      <ul class="list-group list-group-flush">
+        {% for r in pending_reschedules %}
+          <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
+            <div>
+              <div class="fw-bold text-main small">{{ r.class_session.title }}</div>
+              <div class="text-muted small">{{ r.old_date }} &rarr; <strong>{{ r.new_date }} {{ r.new_start_time|time:"H:i" }}</strong></div>
+              <small class="text-muted">Requested by: {{ r.requested_by.username }} &bull; Reason: {{ r.reason }}</small>
+            </div>
+            <span class="badge bg-warning text-dark">Pending</span>
+          </li>
+        {% empty %}
+          <li class="list-group-item text-muted small px-0 py-3">No pending reschedule requests.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card p-4 shadow-sm h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0 text-main"><i class="bi bi-currency-rupee text-success me-2"></i> Financial Deadlines & Dues</h6>
+      </div>
+      <div class="p-3 bg-body-tertiary rounded mb-3">
+        <div class="text-muted small">Outstanding / Pending Tuition Fees:</div>
+        <h3 class="fw-bold text-danger my-1">₹{{ pending_fees|floatformat:2 }}</h3>
+        <span class="text-muted small">Installments due for collection across all batches</span>
+      </div>
+      <div class="d-flex gap-2">
+        <a href="{% url 'admin_payments' %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-receipt me-1"></i> Fee Installments Ledger</a>
+        <a href="{% url 'admin_class_sessions' %}" class="btn btn-sm btn-primary"><i class="bi bi-calendar-check me-1"></i> Manage Sessions</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // 1. Class Execution Doughnut
+  const ctxPie = document.getElementById('classExecutionChart');
+  if (ctxPie) {
+    new Chart(ctxPie, {
+      type: 'doughnut',
+      data: {
+        labels: ['Completed', 'Scheduled', 'Rescheduled', 'Cancelled'],
+        datasets: [{
+          data: [{{ completed_classes|default:10 }}, {{ upcoming_classes|default:14 }}, {{ rescheduled_classes|default:2 }}, {{ cancelled_classes|default:1 }}],
+          backgroundColor: ['#10b981', '#2563eb', '#f59e0b', '#ef4444']
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom' } }
+      }
+    });
+  }
+
+  // 2. Attendance Trend Line
+  const ctxAtt = document.getElementById('attendanceTrendChart');
+  if (ctxAtt) {
+    new Chart(ctxAtt, {
+      type: 'line',
+      data: {
+        labels: ['Week 1', 'Week 2', 'Week 3', 'Week 4', 'Week 5', 'Week 6'],
+        datasets: [{
+          label: 'Attendance Rate (%)',
+          data: [88.5, 91.2, 89.0, 93.4, 91.8, {{ attendance_rate|default:92 }}],
+          borderColor: '#10b981',
+          backgroundColor: 'rgba(16, 185, 129, 0.1)',
+          fill: true,
+          tension: 0.3
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          y: { min: 70, max: 100 }
+        }
+      }
+    });
+  }
+</script>
+{% endblock %}

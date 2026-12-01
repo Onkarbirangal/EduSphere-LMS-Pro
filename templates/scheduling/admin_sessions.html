@@ -1,0 +1,299 @@
+{% extends 'portal_base.html' %}
+
+{% block title %}Class Sessions & Timetables - EduSphere LMS Pro{% endblock %}
+{% block page_title %}Class Session Operations & Conflict Prevention{% endblock %}
+{% block page_subtitle %}Schedule lectures, allocate physical classrooms, assign substitute instructors, and prevent timetable overlaps{% endblock %}
+
+{% block portal_content %}
+<div class="card p-3 shadow-sm mb-4 d-flex justify-content-between align-items-center flex-row">
+  <span class="text-muted small">Total Managed Sessions: <strong>{{ sessions.count }}</strong></span>
+  <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#scheduleSessionModal">
+    <i class="bi bi-calendar-plus me-1"></i> Schedule Class Session
+  </button>
+</div>
+
+<div class="card shadow-sm overflow-hidden">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle table-custom mb-0">
+      <thead>
+        <tr>
+          <th>Session Title</th>
+          <th>Course & Batch</th>
+          <th>Mode</th>
+          <th>Instructor / Substitute</th>
+          <th>Classroom / Link</th>
+          <th>Date & Time</th>
+          <th>Status</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in sessions %}
+          <tr>
+            <td>
+              <div class="fw-bold text-main">{{ s.title }}</div>
+              <small class="text-muted">Duration: {{ s.duration_minutes }} mins</small>
+            </td>
+            <td>
+              <div class="small fw-semibold">{{ s.course.title }}</div>
+              <small class="text-muted">Batch: {{ s.batch.name }}</small>
+            </td>
+            <td>
+              <span class="badge {% if s.mode == 'ONLINE' %}badge-online{% elif s.mode == 'OFFLINE' %}badge-offline{% else %}badge-hybrid{% endif %}">
+                {{ s.get_mode_display }}
+              </span>
+            </td>
+            <td class="small">
+              <div class="fw-semibold">{{ s.teacher.get_full_name|default:s.teacher.username }}</div>
+              {% if s.substitute_teacher %}
+                <span class="badge bg-info text-dark" style="font-size: 0.7rem;">Sub: {{ s.substitute_teacher.username }}</span>
+              {% endif %}
+            </td>
+            <td class="small text-muted">
+              {% if s.classroom %}
+                {{ s.classroom.name }} (Room {{ s.classroom.room_number }})
+              {% else %}
+                <a href="{{ s.meeting_link }}" target="_blank" class="small"><i class="bi bi-box-arrow-up-right"></i> Online Link</a>
+              {% endif %}
+            </td>
+            <td class="small">
+              <div>{{ s.session_date|date:"d M Y" }}</div>
+              <span class="text-muted">{{ s.start_time|time:"H:i" }} - {{ s.end_time|time:"H:i" }}</span>
+            </td>
+            <td>
+              {% if s.status == 'SCHEDULED' %}
+                <span class="badge bg-primary">Scheduled</span>
+              {% elif s.status == 'COMPLETED' %}
+                <span class="badge bg-success">Completed</span>
+              {% elif s.status == 'RESCHEDULED' %}
+                <span class="badge bg-warning text-dark">Rescheduled</span>
+              {% elif s.status == 'CANCELLED' %}
+                <span class="badge bg-danger">Cancelled</span>
+              {% else %}
+                <span class="badge bg-secondary">{{ s.get_status_display }}</span>
+              {% endif %}
+            </td>
+            <td class="text-end">
+              <button class="btn btn-sm btn-outline-warning me-1" title="Reschedule Session" data-bs-toggle="modal" data-bs-target="#rescheduleModal{{ s.id }}">
+                <i class="bi bi-arrow-repeat"></i>
+              </button>
+              <button class="btn btn-sm btn-outline-info me-1" title="Assign Substitute" data-bs-toggle="modal" data-bs-target="#substituteModal{{ s.id }}">
+                <i class="bi bi-person-switch"></i>
+              </button>
+              <button class="btn btn-sm btn-outline-danger" title="Cancel Session" data-bs-toggle="modal" data-bs-target="#cancelModal{{ s.id }}">
+                <i class="bi bi-x-circle"></i>
+              </button>
+            </td>
+          </tr>
+
+          <!-- Reschedule Modal -->
+          <div class="modal fade" id="rescheduleModal{{ s.id }}" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+              <div class="modal-content border-0 shadow">
+                <div class="modal-header bg-warning text-dark">
+                  <h6 class="modal-title fw-bold">Reschedule: {{ s.title }}</h6>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form method="POST">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="reschedule">
+                  <input type="hidden" name="session_id" value="{{ s.id }}">
+                  <div class="modal-body p-4 text-start">
+                    <div class="mb-3">
+                      <label class="form-label small fw-semibold">New Date</label>
+                      <input type="date" name="new_date" class="form-control" value="{{ s.session_date|date:'Y-m-d' }}" required>
+                    </div>
+                    <div class="row g-2 mb-3">
+                      <div class="col-6">
+                        <label class="form-label small fw-semibold">New Start Time</label>
+                        <input type="time" name="new_start_time" class="form-control" value="{{ s.start_time|time:'H:i' }}" required>
+                      </div>
+                      <div class="col-6">
+                        <label class="form-label small fw-semibold">New End Time</label>
+                        <input type="time" name="new_end_time" class="form-control" value="{{ s.end_time|time:'H:i' }}" required>
+                      </div>
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label small fw-semibold">Change Classroom (Optional)</label>
+                      <select name="new_classroom_id" class="form-select">
+                        <option value="">Keep Existing</option>
+                        {% for cr in classrooms %}
+                          <option value="{{ cr.id }}">{{ cr.name }} (Room {{ cr.room_number }})</option>
+                        {% endfor %}
+                      </select>
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label small fw-semibold">Reason for Rescheduling</label>
+                      <textarea name="reason" class="form-control" rows="2" placeholder="e.g. Faculty unavailable" required></textarea>
+                    </div>
+                  </div>
+                  <div class="modal-footer">
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-sm btn-warning">Confirm Reschedule</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+
+          <!-- Substitute Modal -->
+          <div class="modal fade" id="substituteModal{{ s.id }}" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+              <div class="modal-content border-0 shadow">
+                <div class="modal-header bg-info text-dark">
+                  <h6 class="modal-title fw-bold">Assign Substitute: {{ s.title }}</h6>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form method="POST">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="assign_substitute">
+                  <input type="hidden" name="session_id" value="{{ s.id }}">
+                  <div class="modal-body p-4 text-start">
+                    <div class="mb-3">
+                      <label class="form-label small fw-semibold">Select Substitute Instructor</label>
+                      <select name="substitute_teacher_id" class="form-select" required>
+                        {% for t in teachers %}
+                          <option value="{{ t.id }}">{{ t.get_full_name|default:t.username }}</option>
+                        {% endfor %}
+                      </select>
+                    </div>
+                  </div>
+                  <div class="modal-footer">
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-sm btn-info">Assign Substitute</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+
+          <!-- Cancel Modal -->
+          <div class="modal fade" id="cancelModal{{ s.id }}" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+              <div class="modal-content border-0 shadow">
+                <div class="modal-header bg-danger text-white">
+                  <h6 class="modal-title fw-bold">Cancel Session: {{ s.title }}</h6>
+                  <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <form method="POST">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="cancel_session">
+                  <input type="hidden" name="session_id" value="{{ s.id }}">
+                  <div class="modal-body p-4 text-start">
+                    <p class="text-muted small">Are you sure you want to cancel this lecture? Students will be notified.</p>
+                    <div class="mb-3">
+                      <label class="form-label small fw-semibold">Cancellation Reason</label>
+                      <textarea name="reason" class="form-control" rows="2" placeholder="e.g. Unforeseen holiday" required></textarea>
+                    </div>
+                  </div>
+                  <div class="modal-footer">
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Back</button>
+                    <button type="submit" class="btn btn-sm btn-danger">Confirm Cancellation</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+
+        {% empty %}
+          <tr><td colspan="8" class="text-center text-muted py-4">No class sessions found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Schedule Session Modal with Real-time Conflict Guard -->
+<div class="modal fade" id="scheduleSessionModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content border-0 shadow-lg">
+      <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title fw-bold"><i class="bi bi-calendar-check me-2"></i> Schedule Class Session</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="POST">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="schedule_session">
+        <div class="modal-body p-4 text-start">
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Lecture Title</label>
+              <input type="text" name="title" class="form-control" placeholder="e.g. Module 3 Live Q&A" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Delivery Mode</label>
+              <select name="mode" class="form-select">
+                <option value="ONLINE">100% Online</option>
+                <option value="OFFLINE">Offline Classroom</option>
+                <option value="HYBRID">Hybrid Cohort</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Course</label>
+              <select name="course_id" class="form-select" required>
+                {% for c in courses %}
+                  <option value="{{ c.id }}">{{ c.title }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Batch</label>
+              <select name="batch_id" class="form-select" required>
+                {% for b in batches %}
+                  <option value="{{ b.id }}">{{ b.name }} ({{ b.code }})</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Teacher / Instructor</label>
+              <select name="teacher_id" class="form-select" required>
+                {% for t in teachers %}
+                  <option value="{{ t.id }}">{{ t.get_full_name|default:t.username }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Physical Classroom (For Offline/Hybrid)</label>
+              <select name="classroom_id" class="form-select">
+                <option value="">Virtual Jitsi Room (No physical room)</option>
+                {% for cr in classrooms %}
+                  <option value="{{ cr.id }}">{{ cr.branch.name }} - {{ cr.name }} (Room {{ cr.room_number }})</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">Date</label>
+              <input type="date" name="session_date" class="form-control" required>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">Start Time</label>
+              <input type="time" name="start_time" class="form-control" required>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">End Time</label>
+              <input type="time" name="end_time" class="form-control" required>
+            </div>
+          </div>
+
+          <div class="alert alert-info small mb-0">
+            <i class="bi bi-shield-lock-fill me-1"></i> Conflict Detection Engine automatically scans teacher schedules and room reservations before confirming.
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary px-4"><i class="bi bi-check-circle me-1"></i> Validate & Schedule</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

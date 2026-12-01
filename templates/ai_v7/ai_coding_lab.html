@@ -1,0 +1,42 @@
+{% extends 'portal_base.html' %}
+
+{% block title %}AI Coding &amp; Practical Lab - {{ SITE_NAME }}{% endblock %}
+{% block page_title %}AI Isolated Coding &amp; SQL Lab{% endblock %}
+{% block page_subtitle %}Resource-Limited Sandbox Execution (Python / In-Memory SQL) &amp; AI Code Review Feedback{% endblock %}
+
+{% block portal_content %}
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card p-3 p-md-4 shadow-sm">
+      <h6 class="fw-bold mb-3"><i class="bi bi-terminal text-primary me-2" aria-hidden="true"></i> Code Workspace</h6>
+      <form method="POST" class="d-flex flex-column gap-2">
+        {% csrf_token %}
+        <div class="row g-2">
+          <div class="col-5"><select name="language" class="form-select form-select-sm">{% for v, l in languages %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div>
+          <div class="col-7"><input type="text" name="problem_title" class="form-control form-control-sm" value="Fibonacci / SQL Aggregation"></div>
+        </div>
+        <textarea name="source_code" rows="8" class="form-control font-monospace small" required>print([x*x for x in range(1, 6)])</textarea>
+        <button type="submit" class="btn btn-sm btn-primary">Run in Isolated Sandbox &amp; Get AI Review</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card p-3 p-md-4 shadow-sm">
+      <h6 class="fw-bold mb-3">Recent Sandbox Executions</h6>
+      {% for s in submissions %}
+      <div class="border rounded p-3 mb-2 bg-body-tertiary small">
+        <div class="d-flex justify-content-between mb-1">
+          <strong>{{ s.problem_title }} ({{ s.language }})</strong>
+          <span class="badge {% if s.passed_sandbox %}bg-success{% else %}bg-danger{% endif %}">{% if s.passed_sandbox %}PASS{% else %}FAIL{% endif %}</span>
+        </div>
+        <pre class="bg-dark text-light p-2 rounded mb-1 small">{{ s.execution_output }}</pre>
+        <div class="text-primary">{{ s.ai_review_feedback }}</div>
+      </div>
+      {% empty %}
+      <p class="small text-muted mb-0">Submit Python, SQL, or structured code to run sandbox checks.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

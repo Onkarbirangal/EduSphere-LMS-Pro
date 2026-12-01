@@ -1,0 +1,74 @@
+{% extends 'portal_base.html' %}
+{% block title %}Hostel ERP - EduSphere LMS Pro{% endblock %}
+{% block page_title %}Hostel, Rooms &amp; Mess Management{% endblock %}
+{% block page_subtitle %}Buildings, Room Occupancy, Bed Allocations, Visitors &amp; Maintenance Requests{% endblock %}
+
+{% block portal_content %}
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card shadow-sm p-4 mb-4">
+      <h6 class="fw-bold mb-3"><i class="bi bi-house-door-fill text-primary me-1"></i> Hostel Rooms &amp; Bed Occupancy</h6>
+      <div class="table-responsive">
+        <table class="table table-sm small align-middle">
+          <thead><tr><th>Building</th><th>Room</th><th>Rent / Mo</th><th>Occupied / Cap</th><th>Free Beds</th></tr></thead>
+          <tbody>
+            {% for rm in rooms %}
+              <tr>
+                <td>{{ rm.building.name }}</td>
+                <td class="fw-bold">{{ rm.room_number }}</td>
+                <td>₹{{ rm.monthly_rent }}</td>
+                <td>{{ rm.current_occupancy }} / {{ rm.bed_capacity }}</td>
+                <td><span class="badge {% if rm.available_beds > 0 %}bg-success{% else %}bg-danger{% endif %}">{{ rm.available_beds }} free</span></td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="text-center text-muted py-3">No rooms configured.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card shadow-sm p-4">
+      <h6 class="fw-bold mb-3">Active Resident Allocations</h6>
+      <div class="table-responsive">
+        <table class="table table-sm small">
+          <thead><tr><th>Resident Student</th><th>Room</th><th>Bed</th><th>Deposit</th><th>Check-In</th></tr></thead>
+          <tbody>
+            {% for a in allocations %}
+              <tr><td class="fw-semibold">{{ a.student.username }}</td><td>{{ a.room.building.name }} - {{ a.room.room_number }}</td><td>{{ a.bed_label }}</td><td>₹{{ a.security_deposit }}</td><td>{{ a.check_in_date }}</td></tr>
+            {% empty %}
+              <tr><td colspan="5" class="text-center text-muted">No active hostel allocations.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    {% if is_admin %}
+    <div class="card shadow-sm p-4 mb-4">
+      <h6 class="fw-bold mb-3">Allocate Hostel Bed</h6>
+      <form method="POST">
+        {% csrf_token %}<input type="hidden" name="action" value="allocate_bed">
+        <div class="mb-2"><select name="student_id" class="form-select form-select-sm">{% for s in students %}<option value="{{ s.id }}">{{ s.username }}</option>{% endfor %}</select></div>
+        <div class="mb-2"><select name="room_id" class="form-select form-select-sm">{% for rm in rooms %}<option value="{{ rm.id }}">{{ rm.building.name }} #{{ rm.room_number }} ({{ rm.available_beds }} free)</option>{% endfor %}</select></div>
+        <div class="mb-3"><input type="text" name="bed_label" value="Bed-A" class="form-control form-control-sm" placeholder="Bed Label"></div>
+        <button class="btn btn-primary btn-sm w-100" type="submit">Allocate Bed</button>
+      </form>
+    </div>
+    {% endif %}
+
+    <div class="card shadow-sm p-4">
+      <h6 class="fw-bold mb-3">Report Room Maintenance</h6>
+      <form method="POST">
+        {% csrf_token %}<input type="hidden" name="action" value="report_maintenance">
+        <div class="mb-2"><select name="room_id" class="form-select form-select-sm">{% for rm in rooms %}<option value="{{ rm.id }}">{{ rm.building.name }} #{{ rm.room_number }}</option>{% endfor %}</select></div>
+        <div class="mb-2"><input type="text" name="issue_title" class="form-control form-control-sm" placeholder="Issue Title e.g. Wi-Fi / Fan" required></div>
+        <div class="mb-3"><textarea name="description" rows="2" class="form-control form-control-sm" placeholder="Details..."></textarea></div>
+        <button class="btn btn-outline-danger btn-sm w-100" type="submit">Submit Request</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

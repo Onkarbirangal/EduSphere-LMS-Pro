@@ -1,0 +1,96 @@
+{% extends 'portal_base.html' %}
+{% block title %}Admission CRM - EduSphere LMS Pro{% endblock %}
+{% block page_title %}Admission CRM &amp; Inquiry Pipeline{% endblock %}
+{% block page_subtitle %}Lead Sources, Follow-ups, Verification &amp; Direct Enrollment Conversion{% endblock %}
+
+{% block portal_content %}
+<div class="row g-3 mb-4">
+  <div class="col-md-3"><div class="card p-3 shadow-sm stat-card"><span class="small text-muted">New Inquiries</span><h4 class="fw-bold text-primary">{{ stage_counts.NEW_INQUIRY|default:0 }}</h4></div></div>
+  <div class="col-md-3"><div class="card p-3 shadow-sm stat-card"><span class="small text-muted">Interested / Follow-Up</span><h4 class="fw-bold text-info">{{ stage_counts.INTERESTED|default:0 }}</h4></div></div>
+  <div class="col-md-3"><div class="card p-3 shadow-sm stat-card"><span class="small text-muted">Verified / Approved</span><h4 class="fw-bold text-warning">{{ stage_counts.APPROVED|default:0 }}</h4></div></div>
+  <div class="col-md-3"><div class="card p-3 shadow-sm stat-card"><span class="small text-muted">Enrolled / Converted</span><h4 class="fw-bold text-success">{{ stage_counts.ENROLLED|default:0 }}</h4></div></div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card shadow-sm p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <h6 class="fw-bold mb-0">Admission Pipeline Leads</h6>
+        <a href="{% url 'public_inquiry' %}" target="_blank" class="btn btn-outline-primary btn-sm">Public Inquiry Form <i class="bi bi-box-arrow-up-right"></i></a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle small">
+          <thead><tr><th>Candidate</th><th>Course</th><th>Source</th><th>Stage</th><th>Workflow Action</th></tr></thead>
+          <tbody>
+            {% for inq in inquiries %}
+              <tr>
+                <td><strong>{{ inq.full_name }}</strong><div class="text-muted">{{ inq.email }} &bull; {{ inq.phone }}</div></td>
+                <td>{{ inq.interested_course.title|default:"General" }}</td>
+                <td><span class="badge bg-light text-dark border">{{ inq.get_lead_source_display }}</span></td>
+                <td><span class="badge bg-primary">{{ inq.get_stage_display }}</span></td>
+                <td>
+                  <div class="d-flex gap-1 flex-wrap">
+                    <form method="POST" class="d-flex gap-1">
+                      {% csrf_token %}<input type="hidden" name="action" value="advance_stage"><input type="hidden" name="inquiry_id" value="{{ inq.id }}">
+                      <select name="stage" class="form-select form-select-sm" style="width:140px;">
+                        {% for val, lbl in stages %}<option value="{{ val }}" {% if inq.stage == val %}selected{% endif %}>{{ lbl }}</option>{% endfor %}
+                      </select>
+                      <button class="btn btn-outline-secondary btn-sm">Move</button>
+                    </form>
+                    {% if inq.stage != 'ENROLLED' %}
+                    <form method="POST">{% csrf_token %}<input type="hidden" name="action" value="convert_to_enrollment"><input type="hidden" name="inquiry_id" value="{{ inq.id }}"><button class="btn btn-success btn-sm">Convert &amp; Enroll</button></form>
+                    {% endif %}
+                  </div>
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="text-center text-muted py-4">No admission inquiries yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card shadow-sm p-4">
+      <h6 class="fw-bold mb-3">Log Walk-In / Counselor Lead</h6>
+      <form method="POST">
+        {% csrf_token %}<input type="hidden" name="action" value="create_lead">
+        <div class="mb-2"><input type="text" name="full_name" class="form-control form-control-sm" placeholder="Student Full Name" required></div>
+        <div class="mb-2"><input type="email" name="email" class="form-control form-control-sm" placeholder="Email Address" required></div>
+        <div class="mb-2"><input type="text" name="phone" class="form-control form-control-sm" placeholder="Phone Number" required></div>
+        <div class="mb-2">
+          <select name="course_id" class="form-select form-select-sm">
+            <option value="">Select Interested Course</option>
+            {% for c in courses %}<option value="{{ c.id }}">{{ c.title }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="mb-3">
+          <select name="lead_source" class="form-select form-select-sm">
+            {% for val, lbl in sources %}<option value="{{ val }}">{{ lbl }}</option>{% endfor %}
+          </select>
+        </div>
+        <button class="btn btn-primary btn-sm w-100" type="submit">Add Lead to Pipeline</button>
+      </form>
+    </div>
+
+    <div class="card shadow-sm p-4 mt-4">
+      <h6 class="fw-bold mb-2"><i class="bi bi-file-earmark-text text-success me-1"></i> Merit List, Quotas &amp; Offer Letters</h6>
+      {% for p in programs %}
+        <div class="small border-bottom py-1"><strong>{{ p.name }}</strong> &bull; Seats: {{ p.total_seats }} ({{ p.get_framework_display }})</div>
+      {% endfor %}
+      <div class="mt-2 small">
+        {% for adm in admissions_list %}
+          <div class="d-flex justify-content-between align-items-center border-bottom py-1">
+            <span>{{ adm.application_number }} ({{ adm.student.username }})</span>
+            <a href="{% url 'admission_offer_letter_pdf' adm.id %}" class="btn btn-sm btn-outline-success">Offer PDF</a>
+          </div>
+        {% empty %}
+          <span class="text-muted">Convert a lead above to generate an offer letter.</span>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

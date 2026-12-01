@@ -1,0 +1,8 @@
+<div class="empty-state my-2">
+  <i class="bi {{ icon|default:'bi-inbox' }} display-5 text-muted mb-2 d-block" aria-hidden="true"></i>
+  <h6 class="fw-bold mb-1">{{ title|default:'No records found' }}</h6>
+  <p class="small text-muted mb-3">{{ message|default:'Records will appear here once created or synchronized.' }}</p>
+  {% if action_url %}
+    <a href="{{ action_url }}" class="btn btn-sm btn-primary">{{ action_label|default:'Get Started' }}</a>
+  {% endif %}
+</div>

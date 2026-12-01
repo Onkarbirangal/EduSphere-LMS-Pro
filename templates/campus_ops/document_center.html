@@ -1,0 +1,126 @@
+{% extends 'portal_base.html' %}
+
+{% block title %}{{ ui_labels.document_center|default:'Student Document Center' }} - {{ SITE_NAME }}{% endblock %}
+{% block page_title %}{{ ui_labels.document_center|default:'Student Document Center' }}{% endblock %}
+{% block page_subtitle %}Secure academic document vault, verification workflow &amp; expiry tracking{% endblock %}
+
+{% block portal_content %}
+{% if expiring_alerts %}
+<div class="alert alert-warning shadow-sm mb-4" role="alert">
+  <h6 class="fw-bold mb-1"><i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i> Document Expiry Alerts ({{ expiring_alerts|length }})</h6>
+  <div class="small">
+    {% for d in expiring_alerts %}
+      <span class="badge bg-warning text-dark me-1 mb-1">{{ d.title }} — Exp: {{ d.expiry_date }}</span>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card p-3 p-md-4 shadow-sm">
+      <h6 class="fw-bold mb-3"><i class="bi bi-cloud-upload text-primary me-2" aria-hidden="true"></i> Upload Document</h6>
+      <form method="POST" enctype="multipart/form-data" data-validate="true">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="upload_document">
+        {% if students_list %}
+        <div class="mb-3">
+          <label for="docStudent" class="form-label small fw-semibold">Student</label>
+          <select id="docStudent" name="student_id" class="form-select">
+            {% for st in students_list %}
+              <option value="{{ st.id }}">{{ st.get_full_name|default:st.username }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        {% endif %}
+        <div class="mb-3">
+          <label for="docType" class="form-label small fw-semibold">Document Type</label>
+          <select id="docType" name="document_type" class="form-select">
+            {% for val, lbl in doc_types %}
+              <option value="{{ val }}">{{ lbl }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-3">
+          <label for="docTitle" class="form-label small fw-semibold">Document Title *</label>
+          <input id="docTitle" type="text" name="title" class="form-control" required placeholder="e.g. Semester 1 Marksheet">
+        </div>
+        <div class="mb-3">
+          <label for="docExpiry" class="form-label small fw-semibold">Expiry Date (Optional)</label>
+          <input id="docExpiry" type="date" name="expiry_date" class="form-control">
+        </div>
+        <div class="mb-3">
+          <label for="docFile" class="form-label small fw-semibold">File (PDF / Image / Camera) *</label>
+          <input id="docFile" type="file" name="document_file" class="form-control" accept=".pdf,image/*" capture="environment" required>
+        </div>
+        <button type="submit" class="btn btn-primary w-100">Upload Securely</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card p-3 p-md-4 shadow-sm">
+      <h6 class="fw-bold mb-3"><i class="bi bi-folder-check text-success me-2" aria-hidden="true"></i> Submitted Academic Records</h6>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle table-custom">
+          <thead>
+            <tr>
+              <th>Title &amp; Type</th>
+              <th>Student</th>
+              <th>Status</th>
+              <th>Expiry</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for doc in documents %}
+            <tr>
+              <td>
+                <div class="fw-semibold">{{ doc.title }}</div>
+                <div class="small text-muted">{{ doc.get_document_type_display }}</div>
+              </td>
+              <td class="small">{{ doc.student.get_full_name|default:doc.student.username }}</td>
+              <td>
+                <span class="badge {% if doc.verification_status == 'VERIFIED' %}bg-success{% elif doc.verification_status == 'REJECTED' %}bg-danger{% else %}bg-warning text-dark{% endif %}">
+                  {{ doc.get_verification_status_display }}
+                </span>
+              </td>
+              <td class="small">
+                {% if doc.expiry_date %}
+                  <span class="{% if doc.is_expired %}text-danger fw-bold{% endif %}">{{ doc.expiry_date }}</span>
+                {% else %}
+                  <span class="text-muted">No expiry</span>
+                {% endif %}
+              </td>
+              <td>
+                <div class="d-flex gap-1 flex-wrap">
+                  <a href="{% url 'document_download' doc.id %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-download" aria-hidden="true"></i></a>
+                  {% if is_verifier %}
+                  <form method="POST" class="d-inline">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="verify_document">
+                    <input type="hidden" name="doc_id" value="{{ doc.id }}">
+                    <input type="hidden" name="verification_status" value="VERIFIED">
+                    <button type="submit" class="btn btn-sm btn-outline-success" title="Approve"><i class="bi bi-check2" aria-hidden="true"></i></button>
+                  </form>
+                  <form method="POST" class="d-inline">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="verify_document">
+                    <input type="hidden" name="doc_id" value="{{ doc.id }}">
+                    <input type="hidden" name="verification_status" value="REJECTED">
+                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Reject"><i class="bi bi-x" aria-hidden="true"></i></button>
+                  </form>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="text-center text-muted py-4">{{ ui_labels.no_records|default:'No documents uploaded yet.' }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

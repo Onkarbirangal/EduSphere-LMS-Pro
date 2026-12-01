@@ -1,0 +1,120 @@
+{% extends 'portal_base.html' %}
+
+{% block title %}{{ ui_labels.procurement|default:'Vendor & Purchase Management' }} - {{ SITE_NAME }}{% endblock %}
+{% block page_title %}{{ ui_labels.procurement|default:'Vendor & Purchase Management' }}{% endblock %}
+{% block page_subtitle %}Purchase requests, approvals, vendor POs, delivery inspections &amp; Finance Expense ledger sync{% endblock %}
+
+{% block portal_content %}
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card p-3 p-md-4 shadow-sm mb-4">
+      <h6 class="fw-bold mb-3"><i class="bi bi-file-earmark-plus text-primary me-2" aria-hidden="true"></i> New Purchase Request</h6>
+      <form method="POST" class="row g-2">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="create_pr">
+        <div class="col-12"><input type="text" name="item_name" class="form-control" placeholder="Item / Service Name" required></div>
+        <div class="col-6"><input type="number" name="quantity" class="form-control" value="5" min="1"></div>
+        <div class="col-6"><input type="number" step="0.01" name="estimated_cost" class="form-control" placeholder="Est. Cost ₹" required></div>
+        <div class="col-12"><textarea name="justification" class="form-control" rows="2" placeholder="Business justification..."></textarea></div>
+        <div class="col-12"><button type="submit" class="btn btn-primary w-100">Submit Request</button></div>
+      </form>
+    </div>
+
+    <div class="card p-3 p-md-4 shadow-sm">
+      <h6 class="fw-bold mb-3"><i class="bi bi-receipt-cutoff text-success me-2" aria-hidden="true"></i> Issue Purchase Order (PO)</h6>
+      <form method="POST" class="row g-2">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="issue_po">
+        <div class="col-12">
+          <select name="vendor_id" class="form-select" required>
+            {% for v in vendors %}<option value="{{ v.id }}">{{ v.name }} ({{ v.category }})</option>{% endfor %}
+          </select>
+        </div>
+        <div class="col-12">
+          <select name="pr_id" class="form-select">
+            <option value="">Link Purchase Request (Optional)</option>
+            {% for pr in purchase_requests %}<option value="{{ pr.id }}">PR #{{ pr.id }} - {{ pr.item_name }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="col-6"><input type="number" step="0.01" name="total_amount" class="form-control" placeholder="PO Amount ₹" required></div>
+        <div class="col-6"><input type="date" name="expected_delivery" class="form-control"></div>
+        <div class="col-12"><button type="submit" class="btn btn-success w-100">Issue PO</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-8 d-flex flex-column gap-4">
+    <div class="card p-3 p-md-4 shadow-sm">
+      <h6 class="fw-bold mb-3">Purchase Requests &amp; Approvals</h6>
+      <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle">
+          <thead><tr><th>Item</th><th>Qty / Cost</th><th>Status</th><th>Decision</th></tr></thead>
+          <tbody>
+            {% for pr in purchase_requests %}
+            <tr>
+              <td class="small fw-semibold">{{ pr.item_name }}</td>
+              <td class="small">x{{ pr.quantity }} &bull; ₹{{ pr.estimated_cost }}</td>
+              <td><span class="badge {% if pr.status == 'APPROVED' %}bg-success{% elif pr.status == 'REJECTED' %}bg-danger{% else %}bg-warning text-dark{% endif %}">{{ pr.get_status_display }}</span></td>
+              <td>
+                <form method="POST" class="d-flex gap-1">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="approve_pr">
+                  <input type="hidden" name="pr_id" value="{{ pr.id }}">
+                  <button name="status" value="APPROVED" class="btn btn-sm btn-outline-success">Approve</button>
+                  <button name="status" value="REJECTED" class="btn btn-sm btn-outline-danger">Reject</button>
+                </form>
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="text-center text-muted py-3">No purchase requests submitted yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card p-3 p-md-4 shadow-sm">
+      <h6 class="fw-bold mb-3">Purchase Orders, Delivery &amp; Vendor Payments</h6>
+      <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle">
+          <thead><tr><th>PO #</th><th>Vendor</th><th>Amount</th><th>Status</th><th>Fulfillment</th></tr></thead>
+          <tbody>
+            {% for po in purchase_orders %}
+            <tr>
+              <td class="small fw-bold">{{ po.po_number }}</td>
+              <td class="small">{{ po.vendor.name }}</td>
+              <td class="small">₹{{ po.total_amount }}</td>
+              <td><span class="badge {% if po.status == 'PAID' %}bg-success{% elif po.status == 'DELIVERED' %}bg-info{% else %}bg-primary{% endif %}">{{ po.get_status_display }}</span></td>
+              <td>
+                <div class="d-flex gap-1 flex-wrap">
+                  {% if po.status == 'ISSUED' %}
+                  <form method="POST">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="record_delivery">
+                    <input type="hidden" name="po_id" value="{{ po.id }}">
+                    <input type="hidden" name="condition_ok" value="on">
+                    <button type="submit" class="btn btn-sm btn-outline-info">Mark Delivered</button>
+                  </form>
+                  {% endif %}
+                  {% if po.status != 'PAID' %}
+                  <form method="POST">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="record_vendor_payment">
+                    <input type="hidden" name="po_id" value="{{ po.id }}">
+                    <input type="hidden" name="amount_paid" value="{{ po.total_amount }}">
+                    <button type="submit" class="btn btn-sm btn-outline-success">Pay Vendor</button>
+                  </form>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="text-center text-muted py-3">No purchase orders issued yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

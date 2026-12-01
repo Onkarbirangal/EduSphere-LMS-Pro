@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block title %}Book Order Payment - EduSphere LMS Pro{% endblock %}
+{% block content %}
+<div class="container py-5" style="max-width: 600px;">
+  <div class="card shadow-lg border-0 p-4 text-center">
+    <h4 class="fw-bold mb-2">Confirm Bookstore Payment</h4>
+    <p class="text-muted small">Order #{{ book_order.order_number }} &bull; Total Payable: <strong class="text-success">₹{{ book_order.total_amount }}</strong></p>
+    {% csrf_token %}
+    <button onclick="launchRazorpayCheckout('{{ payment_order.order_id }}', '{{ payment_order.razorpay_order_id }}', {{ amount_paisa }}, '{{ razorpay_key_id }}', {'name':'{{ user.username }}','email':'{{ user.email }}'}, '/library/cart/')" class="btn btn-primary btn-lg mt-3">
+      <i class="bi bi-shield-lock me-1"></i> Pay ₹{{ book_order.total_amount }} via Razorpay
+    </button>
+  </div>
+</div>
+{% endblock %}

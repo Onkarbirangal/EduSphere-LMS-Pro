@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+
+{% block title %}Register Your Institute - {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="container py-5" style="max-width: 760px;">
+  <div class="card p-4 p-md-5 shadow-sm">
+    <h2 class="fw-bold mb-2">Multi-Institute Onboarding Application</h2>
+    <p class="text-muted mb-4">Launch your isolated tenant workspace with custom branding, Razorpay payments, and native video streaming.</p>
+    <form method="POST" class="row g-3" data-validate="true">
+      {% csrf_token %}
+      <div class="col-md-8"><label class="form-label small fw-semibold">Institute Name *</label><input type="text" name="institute_name" class="form-control" required></div>
+      <div class="col-md-4"><label class="form-label small fw-semibold">Short Code *</label><input type="text" name="institute_code" class="form-control" placeholder="e.g. MITP" required></div>
+      <div class="col-md-6"><label class="form-label small fw-semibold">Administrator Name *</label><input type="text" name="admin_name" class="form-control" required></div>
+      <div class="col-md-6"><label class="form-label small fw-semibold">Administrator Email *</label><input type="email" name="admin_email" class="form-control" required></div>
+      <div class="col-md-6"><label class="form-label small fw-semibold">Contact Phone *</label><input type="text" name="admin_phone" class="form-control" required></div>
+      <div class="col-md-6"><label class="form-label small fw-semibold">City</label><input type="text" name="city" class="form-control" value="Pune"></div>
+      <div class="col-md-6">
+        <label class="form-label small fw-semibold">Desired Plan</label>
+        <select name="desired_plan" class="form-select">
+          <option value="FREE">Starter Sandbox (Free)</option>
+          <option value="STARTER">Coaching Institute</option>
+          <option value="PROFESSIONAL" selected>College &amp; Academy Pro</option>
+          <option value="ENTERPRISE">University Multi-Branch</option>
+        </select>
+      </div>
+      <div class="col-md-6"><label class="form-label small fw-semibold">Affiliation / Accreditation No.</label><input type="text" name="affiliation_details" class="form-control" placeholder="NAAC / AICTE / Board ID (Optional)"></div>
+      <div class="col-12"><button type="submit" class="btn btn-primary px-4">Submit Onboarding Application</button></div>
+    </form>
+  </div>
+</div>
+{% endblock %}

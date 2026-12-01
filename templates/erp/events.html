@@ -1,0 +1,50 @@
+{% extends 'portal_base.html' %}
+{% block title %}Events &amp; Workshops - EduSphere LMS Pro{% endblock %}
+{% block page_title %}Events, Workshops, Seminars &amp; Hackathons{% endblock %}
+{% block page_subtitle %}Speakers, Online/Campus Registration Tickets &amp; Certificates{% endblock %}
+
+{% block portal_content %}
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="row g-3">
+      {% for ev in events %}
+        <div class="col-md-6">
+          <div class="card shadow-sm p-4 h-100 d-flex flex-column">
+            <span class="badge bg-primary-subtle text-primary align-self-start mb-2">{{ ev.get_category_display }}</span>
+            <h6 class="fw-bold">{{ ev.title }}</h6>
+            <div class="small text-muted mb-2"><i class="bi bi-mic me-1"></i> {{ ev.speaker_name }} &bull; {{ ev.start_datetime|date:"d M Y, H:i" }}</div>
+            <p class="small text-muted flex-grow-1">{{ ev.description|truncatewords:22 }}</p>
+            <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+              <span class="small fw-semibold">{{ ev.venue_or_link }}</span>
+              {% if ev.id in my_reg_ids %}
+                <span class="badge bg-success">Registered</span>
+              {% else %}
+                <form method="POST">{% csrf_token %}<input type="hidden" name="action" value="register_event"><input type="hidden" name="event_id" value="{{ ev.id }}"><button class="btn btn-primary btn-sm">Register Free</button></form>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      {% empty %}
+        <div class="col-12"><div class="card p-5 text-center text-muted">No upcoming campus events or workshops yet.</div></div>
+      {% endfor %}
+    </div>
+  </div>
+
+  {% if can_create %}
+  <div class="col-lg-4">
+    <div class="card shadow-sm p-4">
+      <h6 class="fw-bold mb-3">Publish Event / Workshop</h6>
+      <form method="POST">
+        {% csrf_token %}<input type="hidden" name="action" value="create_event">
+        <div class="mb-2"><input type="text" name="title" class="form-control form-control-sm" placeholder="Event Title" required></div>
+        <div class="mb-2"><select name="category" class="form-select form-select-sm">{% for val, lbl in categories %}<option value="{{ val }}">{{ lbl }}</option>{% endfor %}</select></div>
+        <div class="mb-2"><input type="text" name="speaker_name" class="form-control form-control-sm" placeholder="Speaker Name" required></div>
+        <div class="mb-2"><input type="text" name="venue" class="form-control form-control-sm" placeholder="Auditorium / Zoom Link" required></div>
+        <div class="mb-3"><textarea name="description" rows="3" class="form-control form-control-sm" placeholder="Event agenda & takeaways..."></textarea></div>
+        <button class="btn btn-primary btn-sm w-100" type="submit">Publish Event</button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

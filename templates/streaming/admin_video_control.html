@@ -1,0 +1,99 @@
+{% extends 'portal_base.html' %}
+{% block title %}Admin Video Control Center - EduSphere LMS Pro{% endblock %}
+{% block page_title %}Admin Video &amp; Streaming Control Center{% endblock %}
+{% block page_subtitle %}Monitor Storage Quotas, Processing Jobs, Live Broadcasts &amp; Retention Policies{% endblock %}
+
+{% block portal_content %}
+<div class="row g-4 mb-4">
+  <div class="col-md-3"><div class="card shadow-sm p-3 stat-card"><span class="small text-muted">Active Live Broadcasts</span><h3 class="fw-bold text-danger">{{ active_broadcasts_count }}</h3></div></div>
+  <div class="col-md-3"><div class="card shadow-sm p-3 stat-card"><span class="small text-muted">Total Watch Hours</span><h3 class="fw-bold text-primary">{{ total_watch_hours }} hrs</h3></div></div>
+  <div class="col-md-3"><div class="card shadow-sm p-3 stat-card"><span class="small text-muted">Media Storage Used</span><h3 class="fw-bold text-success">{{ storage_used_mb }} MB</h3></div></div>
+  <div class="col-md-3"><div class="card shadow-sm p-3 stat-card"><span class="small text-muted">Failed Jobs</span><h3 class="fw-bold text-warning">{{ failed_jobs_count }}</h3></div></div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    {% if policy %}
+    <div class="card shadow-sm p-4 mb-4">
+      <h6 class="fw-bold mb-3">Recording &amp; Media Security Policy</h6>
+      <form method="POST">
+        {% csrf_token %}<input type="hidden" name="action" value="update_policy">
+        <div class="row g-2 mb-2">
+          <div class="col-4"><label class="small">Retention (Days)</label><input type="number" name="retention_days" value="{{ policy.retention_days }}" class="form-control form-control-sm"></div>
+          <div class="col-4"><label class="small">Max Upload (MB)</label><input type="number" name="max_upload_mb" value="{{ policy.max_upload_mb }}" class="form-control form-control-sm"></div>
+          <div class="col-4"><label class="small">Min Attend %</label><input type="number" name="attendance_min_percent" value="{{ policy.attendance_min_percent }}" class="form-control form-control-sm"></div>
+        </div>
+        <div class="d-flex gap-3 small mb-3">
+          <label><input type="checkbox" name="auto_record_live" {% if policy.auto_record_live %}checked{% endif %}> Auto-Record Live</label>
+          <label><input type="checkbox" name="enable_watermark" {% if policy.enable_watermark %}checked{% endif %}> Dynamic Watermark</label>
+        </div>
+        <button class="btn btn-primary btn-sm w-100" type="submit">Save Media Policy</button>
+      </form>
+    </div>
+    {% endif %}
+
+    <div class="card shadow-sm p-4">
+      <h6 class="fw-bold mb-3">Video Processing Queue Logs</h6>
+      <div class="small" style="max-height: 250px; overflow-y: auto;">
+        {% for j in jobs %}
+          <div class="border-bottom py-2 d-flex justify-content-between align-items-center gap-2">
+            <div><strong>{{ j.video_asset.title }}</strong><div class="text-muted">{{ j.tasks_summary|default:j.error_log }}</div></div>
+            <div class="d-flex align-items-center gap-1">
+              <span class="badge {% if j.status == 'COMPLETED' %}bg-success{% else %}bg-danger{% endif %}">{{ j.status }}</span>
+              {% if j.status == 'FAILED' %}
+                <form method="POST">{% csrf_token %}<input type="hidden" name="action" value="retry_job"><input type="hidden" name="job_id" value="{{ j.id }}"><button class="btn btn-outline-primary btn-sm">Retry</button></form>
+              {% endif %}
+            </div>
+          </div>
+        {% empty %}<div class="text-muted">No processing jobs logged yet.</div>{% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card shadow-sm p-4 mb-4">
+      <h6 class="fw-bold mb-3">Platform Video Assets Governance</h6>
+      <div class="table-responsive">
+        <table class="table table-sm small align-middle">
+          <thead><tr><th>Video</th><th>Course</th><th>Status</th><th>Views</th><th>Governance</th></tr></thead>
+          <tbody>
+            {% for v in videos %}
+              <tr>
+                <td class="fw-semibold">{{ v.title }}</td>
+                <td>{{ v.course.title }}</td>
+                <td><span class="badge {% if v.status == 'PUBLISHED' %}bg-success{% elif v.status == 'ARCHIVED' %}bg-secondary{% else %}bg-info-subtle text-info{% endif %}">{{ v.get_status_display }}</span></td>
+                <td>{{ v.views_count }}</td>
+                <td class="d-flex flex-wrap gap-1">
+                  {% if v.status != 'PUBLISHED' %}
+                    <form method="POST">{% csrf_token %}<input type="hidden" name="action" value="publish_video"><input type="hidden" name="asset_id" value="{{ v.id }}"><button class="btn btn-outline-success btn-sm">Publish</button></form>
+                  {% else %}
+                    <form method="POST">{% csrf_token %}<input type="hidden" name="action" value="unpublish_video"><input type="hidden" name="asset_id" value="{{ v.id }}"><button class="btn btn-outline-secondary btn-sm">Unpublish</button></form>
+                  {% endif %}
+                  {% if v.status == 'ARCHIVED' %}
+                    <form method="POST">{% csrf_token %}<input type="hidden" name="action" value="restore_video"><input type="hidden" name="asset_id" value="{{ v.id }}"><button class="btn btn-outline-primary btn-sm">Restore</button></form>
+                  {% else %}
+                    <form method="POST">{% csrf_token %}<input type="hidden" name="action" value="suspend_video"><input type="hidden" name="asset_id" value="{{ v.id }}"><button class="btn btn-outline-warning btn-sm">Archive</button></form>
+                  {% endif %}
+                  <form method="POST">{% csrf_token %}<input type="hidden" name="action" value="delete_video"><input type="hidden" name="asset_id" value="{{ v.id }}"><button class="btn btn-outline-danger btn-sm" data-confirm="Permanently delete '{{ v.title }}' per retention policy?">Delete</button></form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card shadow-sm p-4">
+      <h6 class="fw-bold mb-2">Recent Playback Access Logs</h6>
+      <div class="small" style="max-height: 200px; overflow-y: auto;">
+        {% for al in access_logs %}
+          <div class="border-bottom py-1 d-flex justify-content-between">
+            <span><strong>{{ al.user.username }}</strong> &bull; {{ al.video_asset.title }}</span>
+            <span class="text-muted">{{ al.issued_at|date:"M d, H:i" }} ({{ al.ip_address|default:"-" }})</span>
+          </div>
+        {% empty %}<div class="text-muted">No playback access logs yet.</div>{% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

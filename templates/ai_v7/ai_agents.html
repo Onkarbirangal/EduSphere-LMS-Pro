@@ -1,0 +1,90 @@
+{% extends 'portal_base.html' %}
+
+{% block title %}10-Agent AI Workspace - {{ SITE_NAME }}{% endblock %}
+{% block page_title %}V7.0 Specialized Multi-Agent AI Workspace{% endblock %}
+{% block page_subtitle %}Role-Authorized AI Agents with RAG Source Citations, Feedback Rating &amp; JSON Export{% endblock %}
+
+{% block portal_content %}
+<div class="d-flex flex-wrap gap-2 mb-4">
+  {% for code, info in allowed_agents.items %}
+    <a href="?agent={{ code }}" class="btn btn-sm {% if selected_agent == code %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+      <i class="bi bi-robot me-1" aria-hidden="true"></i> {{ info.label }}
+    </a>
+  {% endfor %}
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card p-3 shadow-sm mb-3">
+      <h6 class="fw-bold mb-2">Recent Agent Conversations</h6>
+      <div class="list-group list-group-flush small">
+        {% for c in conversations %}
+          <a href="?agent={{ selected_agent }}&conv={{ c.id }}" class="list-group-item list-group-item-action {% if active_conv and active_conv.id == c.id %}active{% endif %}">
+            <div class="fw-semibold text-truncate">{{ c.title }}</div>
+            <div class="opacity-75">{{ c.agent_type }} &bull; {{ c.language|upper }}</div>
+          </a>
+        {% empty %}
+          <div class="text-muted py-2">Start a conversation using the agent panel.</div>
+        {% endfor %}
+      </div>
+      {% if active_conv %}
+        <a href="{% url 'ai_export_conversation' active_conv.id %}" class="btn btn-sm btn-outline-primary mt-3"><i class="bi bi-download me-1" aria-hidden="true"></i> Export Conversation (JSON)</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card p-3 p-md-4 shadow-sm">
+      <div class="mb-3" style="max-height: 360px; overflow-y: auto;">
+        {% if active_conv %}
+          {% for m in active_conv.messages.all %}
+            <div class="p-3 rounded mb-2 {% if m.role == 'user' %}bg-primary text-white ms-4{% else %}bg-body-tertiary border me-4{% endif %}">
+              <div class="d-flex justify-content-between small fw-bold mb-1">
+                <span>{% if m.role == 'user' %}You{% else %}{{ active_conv.agent_type }} Agent{% endif %}</span>
+                {% if m.role == 'assistant' %}<button type="button" class="btn btn-sm btn-link p-0 copy-ai-btn" data-text="{{ m.content|escape }}">Copy</button>{% endif %}
+              </div>
+              <div class="small" style="white-space: pre-wrap;">{{ m.content }}</div>
+            </div>
+          {% endfor %}
+        {% endif %}
+      </div>
+
+      {% if last_usage_id %}
+      <form method="POST" class="d-flex gap-2 align-items-center mb-3 flex-wrap small border-top pt-2">
+        {% csrf_token %}<input type="hidden" name="action" value="rate_feedback"><input type="hidden" name="usage_id" value="{{ last_usage_id }}">
+        <span class="text-muted">Rate response:</span>
+        <button name="rating" value="5" class="btn btn-sm btn-outline-success">Helpful</button>
+        <button name="rating" value="1" class="btn btn-sm btn-outline-danger">Needs Review</button>
+        <input type="text" name="comment" class="form-control form-control-sm" style="max-width:220px;" placeholder="Optional feedback...">
+      </form>
+      {% endif %}
+
+      <form method="POST" class="d-flex flex-column gap-2">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="run_agent">
+        <input type="hidden" name="agent_type" value="{{ selected_agent }}">
+        {% if active_conv %}<input type="hidden" name="conversation_id" value="{{ active_conv.id }}">{% endif %}
+        <div class="row g-2">
+          <div class="col-md-6"><select name="course_id" class="form-select form-select-sm"><option value="">All Authorized Courses</option>{% for c in courses %}<option value="{{ c.id }}">{{ c.title }}</option>{% endfor %}</select></div>
+          <div class="col-md-6"><select name="language" class="form-select form-select-sm"><option value="en">English</option><option value="mr">Marathi (मराठी)</option><option value="hi">Hindi (हिंदी)</option></select></div>
+        </div>
+        <div class="input-group">
+          <textarea name="prompt" rows="2" class="form-control" placeholder="Ask the {{ selected_agent }} Agent..." required></textarea>
+          <button type="submit" class="btn btn-primary px-4">Run Agent</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.querySelectorAll('.copy-ai-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    navigator.clipboard?.writeText(btn.dataset.text || '');
+    window.EduSphereUI?.toast('Copied AI response!', 'success');
+  });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,369 @@
+{% extends 'portal_base.html' %}
+
+{% block title %}AI Smart Learning Hub - EduSphere LMS Pro{% endblock %}
+{% block page_title %}AI Smart Learning Hub{% endblock %}
+{% block page_subtitle %}Multilingual AI Tutor (English, मराठी, हिंदी), Notes Summarizer, Lesson Planner, Study Roadmap &amp; Admin Forecast{% endblock %}
+
+{% block portal_content %}
+<div class="d-flex flex-wrap gap-2 mb-3">
+  <a href="{% url 'ai_agents' %}" class="btn btn-sm btn-primary"><i class="bi bi-diagram-3 me-1"></i> 10-Agent AI Workspace</a>
+  <a href="{% url 'ai_knowledge' %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-database-check me-1"></i> RAG Knowledge Base</a>
+  <a href="{% url 'ai_coding_lab' %}" class="btn btn-sm btn-outline-success"><i class="bi bi-terminal me-1"></i> AI Coding &amp; SQL Lab</a>
+  <a href="{% url 'ai_voice_center' %}" class="btn btn-sm btn-outline-danger"><i class="bi bi-mic me-1"></i> Voice Practice</a>
+  {% if is_educator %}<a href="{% url 'ai_studio' %}" class="btn btn-sm btn-outline-warning text-dark"><i class="bi bi-magic me-1"></i> Teacher Content Studio</a>{% endif %}
+  {% if is_admin_staff %}<a href="{% url 'ai_super_admin' %}" class="btn btn-sm btn-outline-dark"><i class="bi bi-sliders2 me-1"></i> AI Super Admin Control</a>{% endif %}
+</div>
+<ul class="nav nav-pills mb-4 gap-2" id="aiTabs" role="tablist">
+  <li class="nav-item"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tab-tutor"><i class="bi bi-robot me-1"></i> AI Tutor</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-notes"><i class="bi bi-journal-text me-1"></i> Notes &amp; Flashcards</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-planner"><i class="bi bi-compass me-1"></i> Study Planner &amp; Recs</button></li>
+  {% if is_educator %}
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-qgen"><i class="bi bi-patch-question me-1"></i> Teacher AI Tools ({{ drafts|length }})</button></li>
+  {% endif %}
+  {% if is_admin_staff %}
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-admin-ai"><i class="bi bi-shield-check me-1"></i> Admin AI Audit</button></li>
+  {% endif %}
+</ul>
+
+<div class="tab-content">
+  <!-- 1. AI TUTOR -->
+  <div class="tab-pane fade show active" id="tab-tutor">
+    <div class="row g-4">
+      <div class="col-lg-4">
+        <div class="card shadow-sm p-3 h-100">
+          <h6 class="fw-bold mb-3"><i class="bi bi-chat-dots text-primary me-1"></i> Recent Conversations</h6>
+          <div class="list-group list-group-flush">
+            {% for conv in conversations %}
+              <a href="?conv={{ conv.id }}" class="list-group-item list-group-item-action {% if active_conv and active_conv.id == conv.id %}active{% endif %}">
+                <div class="fw-semibold small text-truncate">{{ conv.title }}</div>
+                <div class="small opacity-75">{{ conv.get_language_display }} &bull; {{ conv.updated_at|timesince }} ago</div>
+              </a>
+            {% empty %}
+              <div class="text-muted small py-3 text-center">No AI conversations yet. Ask your first question!</div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-8">
+        {% if lesson_plan_output %}
+        <div class="card shadow-sm p-4 mb-4 border-primary">
+          <h6 class="fw-bold text-primary mb-2"><i class="bi bi-file-earmark-richtext me-1"></i> Generated Lesson Plan &amp; Rubric (Human Review Required)</h6>
+          <div class="small" style="white-space: pre-wrap;">{{ lesson_plan_output }}</div>
+        </div>
+        {% endif %}
+        <div class="card shadow-sm p-4 mb-4">
+          <h6 class="fw-bold mb-2">Generate AI Lesson Plan &amp; Rubric</h6>
+          <form method="POST" class="row g-2">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="generate_lesson_plan">
+            <div class="col-md-5"><input type="text" name="lesson_topic" class="form-control form-control-sm" placeholder="e.g. Binary Trees & Traversals" required></div>
+            <div class="col-md-4">
+              <select name="course_id" class="form-select form-select-sm">
+                <option value="">General Course</option>
+                {% for c in courses %}<option value="{{ c.id }}">{{ c.title }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="col-md-3"><button class="btn btn-outline-primary btn-sm w-100" type="submit">Draft Plan &amp; Rubric</button></div>
+          </form>
+        </div>
+        <div class="card shadow-sm p-4">
+          <div class="mb-3" style="max-height: 360px; overflow-y: auto;">
+            {% if active_conv %}
+              {% for m in active_conv.messages.all %}
+                <div class="mb-3 p-3 rounded {% if m.role == 'user' %}bg-primary text-white ms-5{% else %}bg-body-tertiary border me-5{% endif %}">
+                  <div class="small fw-bold mb-1">{% if m.role == 'user' %}You{% else %}<i class="bi bi-stars text-primary me-1"></i> EduSphere AI Tutor{% endif %}</div>
+                  <div style="white-space: pre-wrap;">{{ m.content }}</div>
+                </div>
+              {% endfor %}
+            {% else %}
+              <div class="text-center py-5 text-muted">
+                <i class="bi bi-robot display-4 text-primary mb-2"></i>
+                <h5>Ask Anything in English or Marathi</h5>
+                <p class="small">Explain algorithms, debug Python/Django code, generate examples, or clarify complex formulas step by step.</p>
+              </div>
+            {% endif %}
+          </div>
+          <form method="POST">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="ask_tutor">
+            {% if active_conv %}<input type="hidden" name="conversation_id" value="{{ active_conv.id }}">{% endif %}
+            <div class="row g-2 mb-2">
+              <div class="col-md-6">
+                <select name="course_id" class="form-select form-select-sm">
+                  <option value="">General Subject Context</option>
+                  {% for c in courses %}<option value="{{ c.id }}">{{ c.title }}</option>{% endfor %}
+                </select>
+              </div>
+              <div class="col-md-6">
+                <select name="language" class="form-select form-select-sm">
+                  <option value="en">English (Step-by-Step)</option>
+                  <option value="mr">Marathi (मराठी)</option>
+                  <option value="hi">Hindi (हिंदी)</option>
+                </select>
+              </div>
+            </div>
+            <div class="input-group">
+              <textarea name="prompt" rows="2" class="form-control" placeholder="Ask a topic, paste code to explain, or request examples..." required></textarea>
+              <button class="btn btn-primary px-4" type="submit"><i class="bi bi-send-fill me-1"></i> Ask AI</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. AI NOTES & FLASHCARDS -->
+  <div class="tab-pane fade" id="tab-notes">
+    <div class="row g-4">
+      <div class="col-lg-5">
+        <div class="card shadow-sm p-4">
+          <h6 class="fw-bold mb-3">Summarize Notes & Generate Flashcards</h6>
+          <form method="POST">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="summarize_notes">
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Topic / Chapter Title</label>
+              <input type="text" name="notes_title" class="form-control" placeholder="e.g. Django ORM & Query Optimization" required>
+            </div>
+            <div class="row g-2 mb-3">
+              <div class="col-6">
+                <select name="course_id" class="form-select form-select-sm">
+                  <option value="">Optional Course</option>
+                  {% for c in courses %}<option value="{{ c.id }}">{{ c.title }}</option>{% endfor %}
+                </select>
+              </div>
+              <div class="col-6">
+                <select name="language" class="form-select form-select-sm">
+                  <option value="en">English</option>
+                  <option value="mr">Marathi (मराठी)</option>
+                  <option value="hi">Hindi (हिंदी)</option>
+                </select>
+              </div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Paste Lecture Notes / Transcript</label>
+              <textarea name="source_text" rows="5" class="form-control" placeholder="Paste chapter text or lecture notes..." required></textarea>
+            </div>
+            <button class="btn btn-primary w-100" type="submit"><i class="bi bi-magic me-1"></i> Summarize & Create Flashcards</button>
+          </form>
+        </div>
+      </div>
+      <div class="col-lg-7">
+        {% for s in summaries %}
+          <div class="card shadow-sm p-4 mb-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <h6 class="fw-bold mb-0">{{ s.title }}</h6>
+              <span class="badge bg-primary-subtle text-primary">{{ s.language|upper }}</span>
+            </div>
+            <div class="small mb-3" style="white-space: pre-wrap;">{{ s.summary_markdown }}</div>
+            <h6 class="small fw-bold text-uppercase text-muted">Flashcards</h6>
+            <div class="row g-2">
+              {% for fc in s.flashcards_json %}
+                <div class="col-md-4">
+                  <div class="p-2 border rounded bg-body-tertiary h-100">
+                    <div class="fw-bold small text-primary">Q: {{ fc.q }}</div>
+                    <div class="small text-muted mt-1">A: {{ fc.a }}</div>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+        {% empty %}
+          <div class="card shadow-sm p-5 text-center text-muted">No AI note summaries yet. Generate one on the left!</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. STUDY PLANNER & RECOMMENDATIONS -->
+  <div class="tab-pane fade" id="tab-planner">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h5 class="fw-bold mb-0">Adaptive Study Roadmap & Course Recommendations</h5>
+      <form method="POST" class="d-flex gap-2">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="generate_study_plan">
+        <select name="language" class="form-select form-select-sm"><option value="en">English</option><option value="mr">Marathi</option></select>
+        <button class="btn btn-primary btn-sm" type="submit"><i class="bi bi-arrow-repeat me-1"></i> Analyze My Records & Generate Plan</button>
+      </form>
+    </div>
+    <div class="row g-4">
+      <div class="col-lg-7">
+        {% for plan in study_plans %}
+          <div class="card shadow-sm p-4 mb-3">
+            <h6 class="fw-bold">{{ plan.title }}</h6>
+            <div class="small text-danger mb-2"><strong>Focus / Weak Areas:</strong> {{ plan.weak_topics }}</div>
+            <div class="small bg-body-tertiary p-3 rounded" style="white-space: pre-wrap;">{{ plan.recommended_revision_schedule }}</div>
+          </div>
+        {% empty %}
+          <div class="card p-4 text-center text-muted">Click "Analyze My Records & Generate Plan" to create a real-data study plan.</div>
+        {% endfor %}
+      </div>
+      <div class="col-lg-5">
+        <div class="card shadow-sm p-4">
+          <h6 class="fw-bold mb-3"><i class="bi bi-lightbulb text-warning me-1"></i> Recommended Courses</h6>
+          {% for rec in recommendations %}
+            <div class="border-bottom pb-2 mb-2">
+              <div class="d-flex justify-content-between">
+                <a href="{% url 'course_detail' rec.recommended_course.slug %}" class="fw-bold text-decoration-none">{{ rec.recommended_course.title }}</a>
+                <span class="badge bg-success">{{ rec.match_score }}% Match</span>
+              </div>
+              <div class="small text-muted">{{ rec.reason }}</div>
+            </div>
+          {% empty %}
+            <p class="small text-muted">Generate a study plan to compute personalized course recommendations.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. TEACHER QUESTION GENERATOR & REVIEW QUEUE -->
+  {% if is_educator %}
+  <div class="tab-pane fade" id="tab-qgen">
+    <div class="row g-4">
+      <div class="col-lg-4">
+        <div class="card shadow-sm p-4">
+          <h6 class="fw-bold mb-3">Generate AI Question Drafts</h6>
+          <p class="small text-muted">Generated questions require teacher review & approval before publishing to the live Question Bank.</p>
+          <form method="POST">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="generate_questions">
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">Subject</label>
+              <select name="subject_id" class="form-select form-select-sm" required>
+                {% for sub in subjects %}<option value="{{ sub.id }}">{{ sub.name }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">Question Bank</label>
+              <select name="question_bank_id" class="form-select form-select-sm">
+                <option value="">General Subject Bank</option>
+                {% for b in banks %}<option value="{{ b.id }}">{{ b.title }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">Topic Name</label>
+              <input type="text" name="topic_text" class="form-control form-control-sm" value="Data Structures & Algorithms" required>
+            </div>
+            <div class="row g-2 mb-3">
+              <div class="col-6">
+                <select name="question_type" class="form-select form-select-sm">
+                  <option value="MCQ_SINGLE">MCQ (Single)</option>
+                  <option value="TRUE_FALSE">True / False</option>
+                </select>
+              </div>
+              <div class="col-3">
+                <select name="difficulty" class="form-select form-select-sm">
+                  <option value="EASY">Easy</option>
+                  <option value="MEDIUM" selected>Medium</option>
+                  <option value="HARD">Hard</option>
+                </select>
+              </div>
+              <div class="col-3">
+                <input type="number" name="count" value="3" min="1" max="10" class="form-control form-control-sm">
+              </div>
+            </div>
+            <button class="btn btn-primary w-100 btn-sm" type="submit"><i class="bi bi-stars me-1"></i> Generate Drafts</button>
+          </form>
+        </div>
+      </div>
+      <div class="col-lg-8">
+        {% if lesson_plan_output %}
+        <div class="card shadow-sm p-4 mb-4 border-primary">
+          <h6 class="fw-bold text-primary mb-2"><i class="bi bi-file-earmark-richtext me-1"></i> Generated Lesson Plan &amp; Rubric (Human Review Required)</h6>
+          <div class="small" style="white-space: pre-wrap;">{{ lesson_plan_output }}</div>
+        </div>
+        {% endif %}
+        <div class="card shadow-sm p-4 mb-4">
+          <h6 class="fw-bold mb-2">Generate AI Lesson Plan &amp; Rubric</h6>
+          <form method="POST" class="row g-2">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="generate_lesson_plan">
+            <div class="col-md-5"><input type="text" name="lesson_topic" class="form-control form-control-sm" placeholder="e.g. Binary Trees & Traversals" required></div>
+            <div class="col-md-4">
+              <select name="course_id" class="form-select form-select-sm">
+                <option value="">General Course</option>
+                {% for c in courses %}<option value="{{ c.id }}">{{ c.title }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="col-md-3"><button class="btn btn-outline-primary btn-sm w-100" type="submit">Draft Plan &amp; Rubric</button></div>
+          </form>
+        </div>
+        <div class="card shadow-sm p-4">
+          <h6 class="fw-bold mb-3">Teacher Review Queue</h6>
+          {% for d in drafts %}
+            <div class="border rounded p-3 mb-3">
+              <div class="d-flex justify-content-between align-items-start">
+                <div>
+                  <span class="badge bg-secondary me-1">{{ d.difficulty }}</span>
+                  <span class="badge {% if d.status == 'APPROVED_PUBLISHED' %}bg-success{% elif d.status == 'REJECTED' %}bg-danger{% else %}bg-warning text-dark{% endif %}">{{ d.get_status_display }}</span>
+                </div>
+                {% if d.status == 'PENDING_REVIEW' %}
+                <div class="d-flex gap-1">
+                  <form method="POST">{% csrf_token %}<input type="hidden" name="action" value="approve_draft"><input type="hidden" name="draft_id" value="{{ d.id }}"><button class="btn btn-xs btn-success btn-sm">Approve & Publish</button></form>
+                  <form method="POST">{% csrf_token %}<input type="hidden" name="action" value="reject_draft"><input type="hidden" name="draft_id" value="{{ d.id }}"><button class="btn btn-xs btn-outline-danger btn-sm">Reject</button></form>
+                </div>
+                {% endif %}
+              </div>
+              <div class="fw-semibold mt-2">{{ d.question_text }}</div>
+              <ul class="small text-muted mt-1 mb-1">
+                {% for o in d.options_json %}
+                  <li class="{% if o.is_correct %}text-success fw-bold{% endif %}">{{ o.text }} {% if o.is_correct %}(Correct){% endif %}</li>
+                {% endfor %}
+              </ul>
+              <div class="small text-info">Explanation: {{ d.explanation }}</div>
+            </div>
+          {% empty %}
+            <div class="text-muted text-center py-4">No AI question drafts waiting for review.</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if is_admin_staff %}
+  <div class="tab-pane fade" id="tab-admin-ai">
+    <div class="card shadow-sm p-4 mb-4">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+          <h6 class="fw-bold mb-0">AI Administration: Attendance Anomalies, Fee Alerts &amp; Performance Forecast</h6>
+          <small class="text-muted">Analyzes live LMS database records with full human review controls and usage cost logging.</small>
+        </div>
+        <form method="POST">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="run_admin_audit">
+          <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-cpu me-1"></i> Run Live AI Intelligence Audit</button>
+        </form>
+      </div>
+      {% if admin_audit_output %}
+        <div class="p-3 border rounded bg-body-tertiary small" style="white-space: pre-wrap;">{{ admin_audit_output }}</div>
+      {% else %}
+        <p class="small text-muted mb-0">Click "Run Live AI Intelligence Audit" to inspect current attendance anomalies and overdue fees.</p>
+      {% endif %}
+    </div>
+    <div class="card shadow-sm p-4">
+      <h6 class="fw-bold mb-3">Recent AI API Usage &amp; Cost Telemetry</h6>
+      <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle">
+          <thead><tr><th>Feature</th><th>Provider / Model</th><th>Tokens</th><th>Est. Cost</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for log in recent_usage_logs %}
+            <tr>
+              <td class="small fw-semibold">{{ log.feature }}</td>
+              <td class="small">{{ log.provider }} / {{ log.model_name }}</td>
+              <td class="small">{{ log.total_tokens }}</td>
+              <td class="small">${{ log.estimated_cost_usd }}</td>
+              <td><span class="badge bg-info-subtle text-info">{{ log.status }}</span></td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="text-muted text-center small">No AI usage logs yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

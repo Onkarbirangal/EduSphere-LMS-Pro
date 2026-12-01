@@ -1,0 +1,51 @@
+{% extends 'portal_base.html' %}
+{% block title %}Inventory &amp; Assets ERP - EduSphere LMS Pro{% endblock %}
+{% block page_title %}Campus Inventory &amp; Asset Management{% endblock %}
+{% block page_subtitle %}Lab Equipment, Computers, Projectors, Classroom Allocation &amp; Warranty Tracking{% endblock %}
+
+{% block portal_content %}
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card shadow-sm p-4">
+      <h6 class="fw-bold mb-3"><i class="bi bi-pc-display text-primary me-1"></i> Registered Assets ({{ assets|length }})</h6>
+      <div class="table-responsive">
+        <table class="table table-sm small align-middle">
+          <thead><tr><th>Asset Tag</th><th>Item</th><th>Qty</th><th>Classroom</th><th>Condition</th><th>Cost</th></tr></thead>
+          <tbody>
+            {% for a in assets %}
+              <tr>
+                <td><code>{{ a.asset_tag }}</code></td>
+                <td class="fw-semibold">{{ a.name }}</td>
+                <td>{{ a.quantity }}</td>
+                <td>{{ a.assigned_classroom.name|default:"Central Store" }}</td>
+                <td><span class="badge {% if a.condition == 'GOOD' %}bg-success{% else %}bg-warning text-dark{% endif %}">{{ a.get_condition_display }}</span></td>
+                <td>₹{{ a.purchase_cost }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="6" class="text-center text-muted py-4">No campus assets logged yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card shadow-sm p-4">
+      <h6 class="fw-bold mb-3">Register New Campus Asset</h6>
+      <form method="POST">
+        {% csrf_token %}<input type="hidden" name="action" value="add_asset">
+        <div class="mb-2"><input type="text" name="name" class="form-control form-control-sm" placeholder="Item Name e.g. Dell OptiPlex Lab PC" required></div>
+        <div class="row g-2 mb-2">
+          <div class="col-6"><input type="text" name="asset_tag" class="form-control form-control-sm" placeholder="Tag e.g. LAB-PC-01"></div>
+          <div class="col-6"><input type="number" name="quantity" value="1" class="form-control form-control-sm" placeholder="Qty"></div>
+        </div>
+        <div class="mb-2"><input type="number" step="0.01" name="cost" value="45000" class="form-control form-control-sm" placeholder="Cost (INR)"></div>
+        <div class="mb-2"><select name="classroom_id" class="form-select form-select-sm"><option value="">Central Store</option>{% for cr in classrooms %}<option value="{{ cr.id }}">{{ cr.name }}</option>{% endfor %}</select></div>
+        <div class="mb-3"><select name="condition" class="form-select form-select-sm">{% for val, lbl in conditions %}<option value="{{ val }}">{{ lbl }}</option>{% endfor %}</select></div>
+        <button class="btn btn-primary btn-sm w-100" type="submit">Add Asset</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

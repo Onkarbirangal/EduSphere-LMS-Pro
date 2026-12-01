@@ -1,0 +1,91 @@
+{% extends 'portal_base.html' %}
+{% block title %}Transport ERP - EduSphere LMS Pro{% endblock %}
+{% block page_title %}Campus Transport &amp; Fleet ERP{% endblock %}
+{% block page_subtitle %}Routes, Stops, Vehicles, Capacity Tracking &amp; Consented Student Transport Allocations{% endblock %}
+
+{% block portal_content %}
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card shadow-sm p-4 mb-4">
+      <h6 class="fw-bold mb-3"><i class="bi bi-bus-front-fill text-primary me-1"></i> Active Campus Routes ({{ routes|length }})</h6>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle small">
+          <thead><tr><th>Route</th><th>Vehicle</th><th>Stops</th><th>Monthly Fee</th><th>Allocated</th></tr></thead>
+          <tbody>
+            {% for r in routes %}
+              <tr>
+                <td><strong>{{ r.name }}</strong> <span class="text-muted">({{ r.code }})</span></td>
+                <td>{% if r.vehicle %}{{ r.vehicle.registration_number }} (Cap {{ r.vehicle.capacity }}){% else %}Unassigned{% endif %}</td>
+                <td>{% for s in r.stops.all %}<span class="badge bg-light text-dark border me-1">{{ s.stop_name }}</span>{% endfor %}</td>
+                <td class="fw-bold text-success">₹{{ r.monthly_fee }}</td>
+                <td>{{ r.student_allocations.count }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="text-center text-muted py-4">No transport routes configured.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card shadow-sm p-4">
+      <h6 class="fw-bold mb-3">Student Route Allocations</h6>
+      <div class="table-responsive">
+        <table class="table table-sm small">
+          <thead><tr><th>Student</th><th>Route</th><th>Stop</th><th>Guardian Consent</th></tr></thead>
+          <tbody>
+            {% for a in allocations %}
+              <tr>
+                <td class="fw-semibold">{{ a.student.username }}</td>
+                <td>{{ a.route.name }}</td>
+                <td>{{ a.stop.stop_name|default:"Main Stop" }}</td>
+                <td>{% if a.guardian_tracking_consent %}<span class="badge bg-success">Signed</span>{% else %}<span class="badge bg-secondary">Not Signed</span>{% endif %}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="4" class="text-center text-muted">No student transport allocations.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  {% if is_admin %}
+  <div class="col-lg-4">
+    <div class="card shadow-sm p-4 mb-4">
+      <h6 class="fw-bold mb-3">Add Route &amp; Vehicle</h6>
+      <form method="POST">
+        {% csrf_token %}<input type="hidden" name="action" value="add_route">
+        <div class="mb-2"><input type="text" name="route_name" class="form-control form-control-sm" placeholder="Route Name e.g. Wakad - Campus Express" required></div>
+        <div class="row g-2 mb-2">
+          <div class="col-6"><input type="text" name="reg_no" class="form-control form-control-sm" placeholder="Bus Reg # e.g. MH12AB1234" required></div>
+          <div class="col-6"><input type="number" name="capacity" value="40" class="form-control form-control-sm" placeholder="Seats"></div>
+        </div>
+        <div class="mb-2"><input type="text" name="first_stop" class="form-control form-control-sm" placeholder="Primary Stop Name" required></div>
+        <div class="mb-3"><input type="number" name="monthly_fee" value="1800" class="form-control form-control-sm" placeholder="Monthly Fee INR"></div>
+        <button class="btn btn-primary btn-sm w-100" type="submit">Create Route</button>
+      </form>
+    </div>
+
+    <div class="card shadow-sm p-4">
+      <h6 class="fw-bold mb-3">Allocate Student to Route</h6>
+      <form method="POST">
+        {% csrf_token %}<input type="hidden" name="action" value="allocate_student">
+        <div class="mb-2">
+          <select name="student_id" class="form-select form-select-sm" required>
+            {% for s in students %}<option value="{{ s.id }}">{{ s.username }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="mb-2">
+          <select name="route_id" class="form-select form-select-sm" required>
+            {% for r in routes %}<option value="{{ r.id }}">{{ r.name }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-check mb-3"><input class="form-check-input" type="checkbox" name="consent" id="trConsent"><label class="form-check-label small" for="trConsent">Guardian Tracking Consent Signed</label></div>
+        <button class="btn btn-success btn-sm w-100" type="submit">Assign Route</button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

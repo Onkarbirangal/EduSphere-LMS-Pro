@@ -1,0 +1,95 @@
+{% extends 'portal_base.html' %}
+{% block title %}Examination ERP - EduSphere LMS Pro{% endblock %}
+{% block page_title %}Examination ERP: Admit Cards, Halls &amp; Revaluation{% endblock %}
+{% block page_subtitle %}Download Official Exam Admit Cards, View Hall Seating &amp; Track Revaluation Requests{% endblock %}
+
+{% block portal_content %}
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card shadow-sm p-4 mb-4">
+      <h6 class="fw-bold mb-3"><i class="bi bi-card-heading text-primary me-1"></i> Issue / View Exam Admit Cards</h6>
+      <form method="POST" class="d-flex gap-2 mb-3">
+        {% csrf_token %}<input type="hidden" name="action" value="issue_admit_card">
+        <select name="exam_id" class="form-select form-select-sm" required>
+          {% for ex in exams %}<option value="{{ ex.id }}">{{ ex.title }} ({{ ex.course.title }})</option>{% endfor %}
+        </select>
+        <button class="btn btn-primary btn-sm" type="submit">Generate Admit Card</button>
+      </form>
+      {% for c in my_admit_cards %}
+        <div class="border rounded p-3 mb-2 bg-body-tertiary">
+          <div class="d-flex justify-content-between">
+            <strong>{{ c.examination.title }}</strong>
+            <code>{{ c.admit_number }}</code>
+          </div>
+          <div class="small text-muted">Hall: {% if c.seat_allocation %}{{ c.seat_allocation.hall.name }} &bull; Seat {{ c.seat_allocation.seat_number }}{% else %}Online Proctored Exam{% endif %}</div>
+        </div>
+      {% empty %}<div class="text-muted small">No admit cards generated yet.</div>{% endfor %}
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card shadow-sm p-4 mb-4">
+      <h6 class="fw-bold mb-3"><i class="bi bi-arrow-clockwise text-warning me-1"></i> Exam Revaluation Requests</h6>
+      {% if my_attempts %}
+      <form method="POST" class="mb-3">
+        {% csrf_token %}<input type="hidden" name="action" value="request_revaluation">
+        <select name="attempt_id" class="form-select form-select-sm mb-2">
+          {% for a in my_attempts %}<option value="{{ a.id }}">{{ a.examination.title }} (Score: {{ a.total_score }})</option>{% endfor %}
+        </select>
+        <input type="text" name="reason" class="form-control form-control-sm mb-2" placeholder="Describe question numbers for re-verification..." required>
+        <button class="btn btn-outline-warning btn-sm" type="submit">Submit Revaluation Request</button>
+      </form>
+      {% endif %}
+      {% for r in revaluations %}
+        <div class="border-bottom py-2 small">
+          <strong>{{ r.attempt.examination.title }}</strong> — <span class="badge bg-info-subtle text-info">{{ r.get_status_display }}</span>
+          <div class="text-muted">{{ r.reason }}</div>
+        </div>
+      {% empty %}<div class="text-muted small">No revaluation requests found.</div>{% endfor %}
+    </div>
+
+    {% if is_admin %}
+    <div class="card shadow-sm p-4 mb-4">
+      <h6 class="fw-bold mb-2">Configure Exam Hall ({{ halls|length }})</h6>
+      <form method="POST" class="d-flex gap-2 mb-3">
+        {% csrf_token %}<input type="hidden" name="action" value="add_hall">
+        <input type="text" name="hall_name" class="form-control form-control-sm" placeholder="Hall Name" required>
+        <input type="number" name="capacity" value="60" class="form-control form-control-sm" style="width:90px;">
+        <button class="btn btn-primary btn-sm" type="submit">Add</button>
+      </form>
+      <div class="d-flex justify-content-between align-items-center mb-2 border-top pt-3">
+        <h6 class="fw-bold mb-0">Question Bank JSON Import / Export</h6>
+        <a href="?export=questions_json" class="btn btn-sm btn-outline-primary"><i class="bi bi-download me-1"></i> Export JSON</a>
+      </div>
+      <form method="POST">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="import_questions_json">
+        <textarea name="questions_json" rows="2" class="form-control form-control-sm font-monospace mb-2" placeholder='[{"question_text":"2+2=?","options":[{"text":"4","is_correct":true},{"text":"5","is_correct":false}]}]'></textarea>
+        <button type="submit" class="btn btn-sm btn-outline-success">Import JSON Questions</button>
+      </form>
+    </div>
+    {% endif %}
+
+    <div class="card shadow-sm p-4">
+      <h6 class="fw-bold mb-3"><i class="bi bi-trophy text-warning me-1"></i> Top Merit &amp; Rank Leaderboard</h6>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle">
+          <thead><tr><th>#</th><th>Student</th><th>Exam</th><th>Score</th></tr></thead>
+          <tbody>
+            {% for m in merit_list %}
+            <tr>
+              <td class="fw-bold">#{{ forloop.counter }}</td>
+              <td class="small">{{ m.student.get_full_name|default:m.student.username }}</td>
+              <td class="small">{{ m.examination.title }}</td>
+              <td class="small fw-semibold text-success">{{ m.total_score }} ({{ m.percentage }}%)</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="text-center text-muted small">No evaluated attempts yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

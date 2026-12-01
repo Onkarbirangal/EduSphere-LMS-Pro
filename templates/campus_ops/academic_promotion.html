@@ -1,0 +1,86 @@
+{% extends 'portal_base.html' %}
+
+{% block title %}{{ ui_labels.promotion|default:'Academic Promotion' }} - {{ SITE_NAME }}{% endblock %}
+{% block page_title %}{{ ui_labels.promotion|default:'Academic Promotion' }}{% endblock %}
+{% block page_subtitle %}Semester/class promotions, backlog tracking &amp; approval audit history{% endblock %}
+
+{% block portal_content %}
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card p-3 p-md-4 shadow-sm">
+      <h6 class="fw-bold mb-3"><i class="bi bi-arrow-up-circle text-primary me-2" aria-hidden="true"></i> Propose Academic Promotion</h6>
+      <form method="POST" class="d-flex flex-column gap-2">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="create_promotion">
+        <div>
+          <label class="form-label small fw-semibold">Student</label>
+          <select name="student_id" class="form-select" required>
+            {% for s in students %}
+              <option value="{{ s.id }}">{{ s.get_full_name|default:s.username }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="row g-2">
+          <div class="col-6"><label class="form-label small fw-semibold">From Term</label><input type="text" name="from_term" class="form-control" value="Semester 1" required></div>
+          <div class="col-6"><label class="form-label small fw-semibold">To Term</label><input type="text" name="to_term" class="form-control" value="Semester 2" required></div>
+        </div>
+        <div class="row g-2">
+          <div class="col-6">
+            <label class="form-label small fw-semibold">From Batch</label>
+            <select name="from_batch_id" class="form-select">
+              <option value="">-- Optional --</option>
+              {% for b in batches %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label small fw-semibold">To Batch</label>
+            <select name="to_batch_id" class="form-select">
+              <option value="">-- Optional --</option>
+              {% for b in batches %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="row g-2">
+          <div class="col-4"><label class="form-label small fw-semibold">Backlogs</label><input type="number" name="backlog_count" class="form-control" value="0" min="0"></div>
+          <div class="col-4"><label class="form-label small fw-semibold">Att %</label><input type="number" step="0.1" name="attendance_pct" class="form-control" value="88.0"></div>
+          <div class="col-4"><label class="form-label small fw-semibold">Score %</label><input type="number" step="0.1" name="gpa_or_percentage" class="form-control" value="79.5"></div>
+        </div>
+        <div><label class="form-label small fw-semibold">Remarks</label><input type="text" name="remarks" class="form-control" placeholder="Eligible for promotion"></div>
+        <button type="submit" class="btn btn-primary mt-2">Create Proposal</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card p-3 p-md-4 shadow-sm">
+      <h6 class="fw-bold mb-3">Promotion Queue &amp; Academic History</h6>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle table-custom">
+          <thead><tr><th>Student</th><th>Transition</th><th>Backlogs / GPA</th><th>Status</th><th>Decision</th></tr></thead>
+          <tbody>
+            {% for rec in records %}
+            <tr>
+              <td class="small fw-semibold">{{ rec.student.get_full_name|default:rec.student.username }}</td>
+              <td class="small">{{ rec.from_term }} &rarr; <strong>{{ rec.to_term }}</strong></td>
+              <td class="small">Backlogs: {{ rec.backlog_count }} &bull; {{ rec.gpa_or_percentage }}%</td>
+              <td><span class="badge {% if rec.status == 'APPROVED' %}bg-success{% elif rec.status == 'HELD_BACK' %}bg-danger{% else %}bg-warning text-dark{% endif %}">{{ rec.get_status_display }}</span></td>
+              <td>
+                <form method="POST" class="d-flex gap-1">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="decide_promotion">
+                  <input type="hidden" name="rec_id" value="{{ rec.id }}">
+                  <button name="status" value="APPROVED" class="btn btn-sm btn-outline-success">Approve</button>
+                  <button name="status" value="HELD_BACK" class="btn btn-sm btn-outline-danger">Hold</button>
+                </form>
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="text-center text-muted py-4">No promotion records created yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

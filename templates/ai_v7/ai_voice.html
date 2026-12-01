@@ -1,0 +1,62 @@
+{% extends 'portal_base.html' %}
+
+{% block title %}AI Voice &amp; Language Coach - {{ SITE_NAME }}{% endblock %}
+{% block page_title %}AI Voice &amp; Multilingual Practice Center{% endblock %}
+{% block page_subtitle %}English, Marathi &amp; Hindi Speaking Practice with Explicit Audio Processing Consent{% endblock %}
+
+{% block portal_content %}
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="card p-3 p-md-4 shadow-sm">
+      <h6 class="fw-bold mb-3"><i class="bi bi-mic-fill text-danger me-2" aria-hidden="true"></i> Speech &amp; Pronunciation Studio</h6>
+      <form method="POST" class="d-flex flex-column gap-2">
+        {% csrf_token %}
+        <div class="row g-2">
+          <div class="col-6"><select name="language" class="form-select form-select-sm"><option value="en">English</option><option value="mr">Marathi (मराठी)</option><option value="hi">Hindi (हिंदी)</option></select></div>
+          <div class="col-6"><input type="text" name="practice_mode" class="form-control form-control-sm" value="Interview Speaking"></div>
+        </div>
+        <button type="button" id="voiceDictateBtn" class="btn btn-sm btn-outline-danger"><i class="bi bi-mic me-1"></i> Start Browser Speech-to-Text</button>
+        <textarea id="voiceTranscriptBox" name="spoken_transcript" rows="4" class="form-control form-control-sm" placeholder="Speak via microphone or type spoken practice transcript..." required></textarea>
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" name="recording_consent" id="voiceConsent" required>
+          <label class="form-check-label small" for="voiceConsent">I consent to voice transcript analysis for educational coaching.</label>
+        </div>
+        <button type="submit" class="btn btn-sm btn-primary">Analyze Fluency &amp; Pronunciation</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card p-3 p-md-4 shadow-sm">
+      <h6 class="fw-bold mb-3">Practice Sessions &amp; AI Coaching Feedback</h6>
+      {% for s in sessions %}
+      <div class="border rounded p-3 mb-2 bg-body-tertiary small">
+        <div class="d-flex justify-content-between mb-1"><strong>{{ s.practice_mode }} ({{ s.language|upper }})</strong><span class="badge bg-success">Score {{ s.fluency_score }}/100</span></div>
+        <div class="text-muted mb-1">{{ s.spoken_transcript }}</div>
+        <div class="text-primary">{{ s.ai_coach_feedback }}</div>
+      </div>
+      {% empty %}
+      <p class="small text-muted mb-0">No voice practice sessions recorded yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('voiceDictateBtn')?.addEventListener('click', () => {
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec) {
+    window.EduSphereUI?.toast('Web Speech API unsupported in this browser; please type transcript manually.', 'warning');
+    return;
+  }
+  const rec = new SpeechRec();
+  rec.onresult = (e) => {
+    const txt = Array.from(e.results).map(r => r[0].transcript).join(' ');
+    document.getElementById('voiceTranscriptBox').value = txt;
+  };
+  rec.start();
+});
+</script>
+{% endblock %}

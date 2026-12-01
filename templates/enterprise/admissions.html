@@ -1,0 +1,64 @@
+{% extends 'portal_base.html' %}
+
+{% block title %}Student Admissions & Batch Transfers - EduSphere LMS Pro{% endblock %}
+{% block page_title %}Admissions, Onboarding & Batch Transfers{% endblock %}
+{% block page_subtitle %}Review Student Applications, Approve Onboarding & Manage Batch Promotions{% endblock %}
+
+{% block portal_content %}
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card shadow-sm p-4">
+      <h6 class="fw-bold mb-3">Admission Applications</h6>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle small">
+          <thead><tr><th>App #</th><th>Student</th><th>Course</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody>
+            {% for a in admissions %}
+              <tr>
+                <td class="fw-bold">{{ a.application_number }}</td>
+                <td>{{ a.student.get_full_name|default:a.student.username }}</td>
+                <td>{{ a.target_course.title|default:"General" }}</td>
+                <td><span class="badge bg-info-subtle text-info">{{ a.get_status_display }}</span></td>
+                <td>
+                  {% if is_admin and a.status != 'ONBOARDED' %}
+                  <form method="POST">{% csrf_token %}<input type="hidden" name="action" value="approve_admission"><input type="hidden" name="admission_id" value="{{ a.id }}"><button class="btn btn-success btn-sm">Approve & Enroll</button></form>
+                  {% else %}<span class="text-muted">-</span>{% endif %}
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="text-center text-muted">No pending student admissions.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  {% if is_admin %}
+  <div class="col-lg-4">
+    <div class="card shadow-sm p-4">
+      <h6 class="fw-bold mb-3">Transfer / Promote Student Batch</h6>
+      <form method="POST">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="transfer_batch">
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Student</label>
+          <select name="student_id" class="form-select form-select-sm" required>
+            {% for s in students %}<option value="{{ s.id }}">{{ s.get_full_name|default:s.username }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Destination Batch</label>
+          <select name="to_batch_id" class="form-select form-select-sm" required>
+            {% for b in batches %}<option value="{{ b.id }}">{{ b.name }} ({{ b.code }})</option>{% endfor %}
+          </select>
+        </div>
+        <div class="mb-2"><input type="text" name="reason" class="form-control form-control-sm" placeholder="Reason for transfer"></div>
+        <div class="form-check mb-3"><input class="form-check-input" type="checkbox" name="is_promotion" id="promoChk"><label class="form-check-label small" for="promoChk">Mark as Academic Promotion</label></div>
+        <button class="btn btn-primary btn-sm w-100" type="submit">Execute Batch Transfer</button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

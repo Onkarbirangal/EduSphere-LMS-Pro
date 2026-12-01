@@ -1,0 +1,120 @@
+{% extends 'portal_base.html' %}
+
+{% block title %}Operational & Academic Reports - EduSphere LMS Pro{% endblock %}
+{% block page_title %}Executive Academic & Tracking Reports{% endblock %}
+{% block page_subtitle %}Comprehensive institution reporting with one-click Excel spreadsheets and ReportLab PDF downloads{% endblock %}
+
+{% block portal_content %}
+<div class="row g-4 mb-4">
+  <div class="col-md-6 col-xl-3">
+    <div class="card p-3 shadow-sm stat-card">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <span class="text-muted small">Managed Sessions</span>
+          <h3 class="fw-bold my-1 text-main">{{ total_sessions }}</h3>
+          <span class="text-success small">{{ completed_sessions }} Completed</span>
+        </div>
+        <div class="stat-icon stat-icon-blue"><i class="bi bi-calendar3"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6 col-xl-3">
+    <div class="card p-3 shadow-sm stat-card">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <span class="text-muted small">Overall Attendance</span>
+          <h3 class="fw-bold my-1 text-success">{{ attendance_rate }}%</h3>
+          <span class="text-success small">Across all batches</span>
+        </div>
+        <div class="stat-icon stat-icon-green"><i class="bi bi-people-fill"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6 col-xl-3">
+    <div class="card p-3 shadow-sm stat-card">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <span class="text-muted small">Overdue Tasks</span>
+          <h3 class="fw-bold my-1 text-danger">{{ overdue_tasks }}</h3>
+          <span class="text-muted small">Out of {{ total_tasks }} tasks</span>
+        </div>
+        <div class="stat-icon stat-icon-rose"><i class="bi bi-clock-history"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6 col-xl-3">
+    <div class="card p-3 shadow-sm stat-card">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <span class="text-muted small">Pending Tuition Dues</span>
+          <h3 class="fw-bold my-1 text-warning">₹{{ pending_dues|floatformat:0 }}</h3>
+          <span class="text-danger small">Installments due</span>
+        </div>
+        <div class="stat-icon stat-icon-amber"><i class="bi bi-cash-coin"></i></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Export Action Cards -->
+<div class="card p-4 shadow-sm mb-4">
+  <h5 class="fw-bold mb-3"><i class="bi bi-download text-primary me-2"></i> On-Demand Report Generators</h5>
+  <div class="row g-3">
+    <div class="col-md-6">
+      <div class="p-3 border rounded d-flex justify-content-between align-items-center bg-body-tertiary">
+        <div>
+          <h6 class="fw-bold mb-1 text-main">Executive Academic Report (.pdf)</h6>
+          <small class="text-muted">Formal PDF document with session breakdowns and indicators.</small>
+        </div>
+        <a href="{% url 'export_academic_pdf' %}" class="btn btn-sm btn-danger px-3">
+          <i class="bi bi-file-earmark-pdf me-1"></i> Download PDF
+        </a>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="p-3 border rounded d-flex justify-content-between align-items-center bg-body-tertiary">
+        <div>
+          <h6 class="fw-bold mb-1 text-main">Master Class Schedule Ledger (.xlsx)</h6>
+          <small class="text-muted">Formatted Excel spreadsheet of all dates, batches, and rooms.</small>
+        </div>
+        <a href="{% url 'export_schedule_excel' %}" class="btn btn-sm btn-success px-3">
+          <i class="bi bi-file-earmark-excel me-1"></i> Download Excel
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Sessions Overview -->
+<div class="card shadow-sm overflow-hidden mb-4">
+  <div class="card-header bg-transparent">
+    <h6 class="fw-bold mb-0 text-main"><i class="bi bi-list-check text-primary me-2"></i> Class Sessions Operational Overview</h6>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle table-custom mb-0">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Session</th>
+          <th>Course & Batch</th>
+          <th>Teacher</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in recent_sessions %}
+          <tr>
+            <td class="small">{{ s.session_date|date:"d M Y" }}</td>
+            <td class="fw-bold text-main">{{ s.title }}</td>
+            <td class="small text-muted">{{ s.course.title }} ({{ s.batch.name }})</td>
+            <td class="small fw-semibold">{{ s.teacher.username }}</td>
+            <td><span class="badge {% if s.status == 'COMPLETED' %}bg-success{% else %}bg-primary{% endif %}">{{ s.get_status_display }}</span></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" class="text-center text-muted py-3">No sessions to display.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

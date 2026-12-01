@@ -1,0 +1,122 @@
+{% extends 'portal_base.html' %}
+
+{% block title %}Placement & Career Portal - EduSphere LMS Pro{% endblock %}
+{% block page_title %}Placement, Internships & Career Portal{% endblock %}
+{% block page_subtitle %}Hiring Partners, Open Roles, Resume Applications & Interview Tracking{% endblock %}
+
+{% block portal_content %}
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card shadow-sm p-4 mb-4">
+      <h5 class="fw-bold mb-3"><i class="bi bi-briefcase-fill text-primary me-2"></i> Active Job & Internship Openings</h5>
+      {% for job in jobs %}
+        <div class="border rounded p-3 mb-3">
+          <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+            <div>
+              <h6 class="fw-bold mb-1">{{ job.title }} <span class="badge bg-info-subtle text-info">{{ job.get_job_type_display }}</span></h6>
+              <div class="small text-muted">{{ job.company.name }} &bull; {{ job.location }} &bull; <strong class="text-success">{{ job.package_ctc }}</strong></div>
+              <div class="small mt-1"><strong>Skills:</strong> {{ job.skills_required }}</div>
+            </div>
+            <span class="badge bg-light text-dark border">Deadline: {{ job.application_deadline }}</span>
+          </div>
+          <form method="POST" enctype="multipart/form-data" class="mt-3 row g-2 align-items-center">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="apply_job">
+            <input type="hidden" name="job_id" value="{{ job.id }}">
+            <div class="col-md-5"><input type="text" name="cover_note" class="form-control form-control-sm" placeholder="Short pitch / portfolio URL"></div>
+            <div class="col-md-4"><input type="file" name="resume_file" class="form-control form-control-sm"></div>
+            <div class="col-md-3"><button class="btn btn-primary btn-sm w-100" type="submit">Apply Now</button></div>
+          </form>
+        </div>
+      {% empty %}
+        <div class="text-muted text-center py-4">No active job openings posted yet.</div>
+      {% endfor %}
+    </div>
+
+    {% if is_officer %}
+    <div class="card shadow-sm p-4">
+      <h6 class="fw-bold mb-3">Candidate Applications Review</h6>
+      <div class="table-responsive">
+        <table class="table table-sm small align-middle">
+          <thead><tr><th>Student</th><th>Role</th><th>Company</th><th>Status</th><th>Update</th></tr></thead>
+          <tbody>
+            {% for app in all_applications %}
+              <tr>
+                <td class="fw-semibold">{{ app.student.get_full_name|default:app.student.username }}</td>
+                <td>{{ app.job.title }}</td>
+                <td>{{ app.job.company.name }}</td>
+                <td><span class="badge bg-primary">{{ app.get_status_display }}</span></td>
+                <td>
+                  <form method="POST" class="d-flex gap-1">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="update_application">
+                    <input type="hidden" name="application_id" value="{{ app.id }}">
+                    <select name="status" class="form-select form-select-sm">
+                      <option value="SHORTLISTED">Shortlist</option>
+                      <option value="INTERVIEW_SCHEDULED">Interview</option>
+                      <option value="HIRED">Hired</option>
+                      <option value="REJECTED">Reject</option>
+                    </select>
+                    <button class="btn btn-outline-primary btn-sm">Save</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card shadow-sm p-4 mb-4">
+      <h6 class="fw-bold mb-3"><i class="bi bi-person-vcard text-primary me-1"></i> My Career Profile &amp; Resume Builder</h6>
+      <form method="POST" enctype="multipart/form-data" class="d-flex flex-column gap-2">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="save_career_profile">
+        <input type="text" name="headline" value="{{ career_profile.headline }}" class="form-control form-control-sm" placeholder="Career Headline">
+        <input type="text" name="skills" value="{{ career_profile.skills }}" class="form-control form-control-sm" placeholder="Top Skills (Python, Django, SQL)">
+        <input type="text" name="preferred_roles" value="{{ career_profile.preferred_roles }}" class="form-control form-control-sm" placeholder="Preferred Roles">
+        <textarea name="projects_summary" rows="2" class="form-control form-control-sm" placeholder="Key Academic / Placement Projects...">{{ career_profile.projects_summary }}</textarea>
+        <input type="file" name="resume_file" class="form-control form-control-sm" accept=".pdf,.doc,.docx">
+        <button type="submit" class="btn btn-sm btn-primary">Save Career Profile</button>
+      </form>
+    </div>
+
+    <div class="card shadow-sm p-4 mb-4">
+      <h6 class="fw-bold mb-3">My Job Applications</h6>
+      {% for app in my_applications %}
+        <div class="border-bottom pb-2 mb-2">
+          <div class="fw-bold small">{{ app.job.title }}</div>
+          <div class="d-flex justify-content-between small">
+            <span class="text-muted">{{ app.job.company.name }}</span>
+            <span class="badge bg-primary-subtle text-primary">{{ app.get_status_display }}</span>
+          </div>
+        </div>
+      {% empty %}
+        <p class="small text-muted">You haven't applied to any roles yet.</p>
+      {% endfor %}
+    </div>
+
+    {% if is_officer %}
+    <div class="card shadow-sm p-4">
+      <h6 class="fw-bold mb-3">Post New Job Opportunity</h6>
+      <form method="POST">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="post_job">
+        <div class="mb-2">
+          <select name="company_id" class="form-select form-select-sm" required>
+            {% for c in companies %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="mb-2"><input type="text" name="title" class="form-control form-control-sm" placeholder="Job Title" required></div>
+        <div class="mb-2"><input type="text" name="package_ctc" class="form-control form-control-sm" placeholder="CTC e.g. ₹8.5 LPA" required></div>
+        <div class="mb-2"><input type="text" name="skills_required" class="form-control form-control-sm" placeholder="Required Skills"></div>
+        <button class="btn btn-success btn-sm w-100" type="submit">Publish Listing</button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

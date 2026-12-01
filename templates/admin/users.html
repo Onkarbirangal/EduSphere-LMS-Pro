@@ -1,0 +1,88 @@
+{% extends 'portal_base.html' %}
+
+{% block title %}User Management - EduSphere LMS Pro{% endblock %}
+{% block page_title %}User & Role Management{% endblock %}
+{% block page_subtitle %}Manage students, teachers, administrators, and staff access accounts{% endblock %}
+
+{% block portal_content %}
+<div class="card p-4 shadow-sm mb-4">
+  <div class="row g-3 align-items-center justify-content-between">
+    <div class="col-md-6">
+      <form method="GET" class="d-flex gap-2">
+        <input type="text" name="q" class="form-control" placeholder="Search by name, email, username..." value="{{ query }}">
+        <select name="role" class="form-select" style="max-width: 180px;" onchange="this.form.submit()">
+          <option value="">All Roles</option>
+          {% for r_code, r_name in roles %}
+            <option value="{{ r_code }}" {% if selected_role == r_code %}selected{% endif %}>{{ r_name }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-primary"><i class="bi bi-search"></i></button>
+      </form>
+    </div>
+    <div class="col-md-4 text-md-end">
+      <a href="{% url 'export_students_excel' %}" class="btn btn-outline-success">
+        <i class="bi bi-file-earmark-excel me-1"></i> Export Students Excel
+      </a>
+    </div>
+  </div>
+</div>
+
+<div class="card shadow-sm overflow-hidden">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle table-custom mb-0">
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>Role</th>
+          <th>Email & Phone</th>
+          <th>Status</th>
+          <th>Joined</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+          <tr>
+            <td>
+              <div class="d-flex align-items-center gap-3">
+                <img src="{{ u.avatar_url }}" alt="avatar" class="rounded-circle" style="width: 38px; height: 38px; object-fit: cover;">
+                <div>
+                  <div class="fw-bold text-main">{{ u.get_full_name|default:u.username }}</div>
+                  <div class="text-muted small">@{{ u.username }}</div>
+                </div>
+              </div>
+            </td>
+            <td>
+              <span class="badge bg-secondary-subtle text-secondary">{{ u.get_role_display }}</span>
+            </td>
+            <td class="small text-muted">
+              <div>{{ u.email }}</div>
+              <div>{{ u.phone|default:'No phone' }}</div>
+            </td>
+            <td>
+              {% if u.is_active %}
+                <span class="badge bg-success">Active</span>
+              {% else %}
+                <span class="badge bg-danger">Disabled</span>
+              {% endif %}
+            </td>
+            <td class="small text-muted">{{ u.date_joined|date:"d M Y" }}</td>
+            <td class="text-end">
+              <form method="POST" class="d-inline">
+                {% csrf_token %}
+                <input type="hidden" name="user_id" value="{{ u.id }}">
+                <input type="hidden" name="toggle_status" value="1">
+                <button type="submit" class="btn btn-sm {% if u.is_active %}btn-outline-danger{% else %}btn-outline-success{% endif %}">
+                  {% if u.is_active %}Deactivate{% else %}Activate{% endif %}
+                </button>
+              </form>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" class="text-center text-muted py-4">No users found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

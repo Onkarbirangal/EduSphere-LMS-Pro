@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+
+{% block title %}Exam Result - {{ attempt.examination.title }} - EduSphere LMS Pro{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="card max-w-700 mx-auto shadow-sm border p-4 p-md-5 mb-4">
+    <div class="text-center mb-4">
+      {% if attempt.is_passed %}
+        <div class="stat-icon stat-icon-green mx-auto mb-3" style="width: 72px; height: 72px; font-size: 2.2rem;">
+          <i class="bi bi-award-fill"></i>
+        </div>
+        <h3 class="fw-bold text-success mb-1">CONGRATULATIONS, YOU PASSED!</h3>
+      {% else %}
+        <div class="stat-icon stat-icon-rose mx-auto mb-3" style="width: 72px; height: 72px; font-size: 2.2rem;">
+          <i class="bi bi-x-circle-fill"></i>
+        </div>
+        <h3 class="fw-bold text-danger mb-1">EXAMINATION RESULT: FAILED</h3>
+      {% endif %}
+      <p class="text-muted small">Scorecard for {{ attempt.examination.title }}</p>
+    </div>
+
+    <div class="row g-3 p-3 rounded-3 bg-body-tertiary mb-4 text-center">
+      <div class="col-4">
+        <span class="text-muted small">Score Obtained</span>
+        <h3 class="fw-bold text-primary mb-0">{{ attempt.total_score }} / {{ attempt.examination.total_marks }}</h3>
+      </div>
+      <div class="col-4">
+        <span class="text-muted small">Percentage</span>
+        <h3 class="fw-bold text-main mb-0">{{ attempt.percentage }}%</h3>
+      </div>
+      <div class="col-4">
+        <span class="text-muted small">Required to Pass</span>
+        <h3 class="fw-bold text-success mb-0">{{ attempt.examination.passing_marks }}</h3>
+      </div>
+    </div>
+
+    <h5 class="fw-bold mb-3">Question Breakdown & Explanation</h5>
+    <div class="d-flex flex-column gap-3 mb-4">
+      {% for ans in answers %}
+        <div class="p-3 border rounded">
+          <div class="d-flex justify-content-between mb-1">
+            <span class="fw-bold text-main small">Q{{ forloop.counter }}: {{ ans.question.question_text }}</span>
+            <span class="badge {% if ans.marks_obtained > 0 %}bg-success{% else %}bg-danger{% endif %}">{{ ans.marks_obtained }} Marks</span>
+          </div>
+          {% if ans.question.explanation %}
+            <div class="alert alert-light p-2 mt-2 mb-0 small text-muted border">
+              <strong>Solution Explanation:</strong> {{ ans.question.explanation }}
+            </div>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+
+    <div class="d-flex justify-content-between pt-3 border-top">
+      <a href="{% url 'student_exams' %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i> Back to Exams</a>
+      <button onclick="window.print()" class="btn btn-primary"><i class="bi bi-printer me-1"></i> Print Scorecard</button>
+    </div>
+  </div>
+</div>
+{% endblock %}

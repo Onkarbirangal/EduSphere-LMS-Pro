@@ -1,0 +1,53 @@
+{% extends 'portal_base.html' %}
+
+{% block title %}Smart Campus Facilities &amp; Auditoriums - {{ SITE_NAME }}{% endblock %}
+{% block page_title %}Smart Room, Auditorium &amp; Sports Facility Booking{% endblock %}
+{% block page_subtitle %}Real-time double-booking conflict prevention for campus venues{% endblock %}
+
+{% block portal_content %}
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card p-3 p-md-4 shadow-sm">
+      <h6 class="fw-bold mb-3"><i class="bi bi-building-add text-primary me-2" aria-hidden="true"></i> Reserve Campus Facility</h6>
+      <form method="POST" class="row g-2">
+        {% csrf_token %}<input type="hidden" name="action" value="book_facility">
+        <div class="col-12"><select name="facility_type" class="form-select form-select-sm">{% for v, l in facility_types %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div>
+        <div class="col-12"><input type="text" name="facility_name" class="form-control form-control-sm" value="Main Auditorium" required></div>
+        <div class="col-12"><input type="date" name="booking_date" class="form-control form-control-sm" required></div>
+        <div class="col-6"><input type="time" name="start_time" class="form-control form-control-sm" value="10:00" required></div>
+        <div class="col-6"><input type="time" name="end_time" class="form-control form-control-sm" value="12:00" required></div>
+        <div class="col-12"><input type="text" name="purpose" class="form-control form-control-sm" placeholder="Event / Seminar Purpose" required></div>
+        <div class="col-12"><button type="submit" class="btn btn-sm btn-primary w-100 mt-1">Book Venue</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card p-3 p-md-4 shadow-sm">
+      <h6 class="fw-bold mb-3">Facility Reservations</h6>
+      <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle">
+          <thead><tr><th>Venue</th><th>Date &amp; Slot</th><th>Purpose</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody>
+            {% for b in bookings %}
+            <tr>
+              <td class="small fw-semibold">{{ b.facility_name }}<div class="text-muted">{{ b.get_facility_type_display }}</div></td>
+              <td class="small">{{ b.booking_date }} ({{ b.start_time }}–{{ b.end_time }})</td>
+              <td class="small">{{ b.purpose }}</td>
+              <td><span class="badge {% if b.status == 'APPROVED' %}bg-success{% else %}bg-secondary{% endif %}">{{ b.get_status_display }}</span></td>
+              <td>
+                {% if b.status != 'CANCELLED' %}
+                <form method="POST">{% csrf_token %}<input type="hidden" name="action" value="cancel_booking"><input type="hidden" name="booking_id" value="{{ b.id }}"><button class="btn btn-sm btn-outline-danger">Cancel</button></form>
+                {% endif %}
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="text-center text-muted small">No facility bookings yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

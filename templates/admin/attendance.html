@@ -1,0 +1,73 @@
+{% extends 'portal_base.html' %}
+
+{% block title %}Attendance Tracking - EduSphere LMS Pro{% endblock %}
+{% block page_title %}Institute & Batch Attendance Monitoring{% endblock %}
+{% block page_subtitle %}Real-time logs for physical QR scans, classroom check-ins, and live online attendee tracking{% endblock %}
+
+{% block portal_content %}
+<div class="row g-4 mb-4">
+  <div class="col-md-6 col-xl-3">
+    <div class="card p-3 shadow-sm stat-card">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <span class="text-muted small">Total Attendance Records</span>
+          <h3 class="fw-bold my-1">{{ total_records }}</h3>
+        </div>
+        <div class="stat-icon stat-icon-blue"><i class="bi bi-calendar-check-fill"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6 col-xl-3">
+    <div class="card p-3 shadow-sm stat-card">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <span class="text-muted small">Institute Attendance Rate</span>
+          <h3 class="fw-bold my-1 text-success">{{ attendance_rate }}%</h3>
+        </div>
+        <div class="stat-icon stat-icon-green"><i class="bi bi-graph-up-arrow"></i></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card shadow-sm overflow-hidden">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle table-custom mb-0">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Student / User</th>
+          <th>Batch / Class</th>
+          <th>Mode</th>
+          <th>Verification Method</th>
+          <th>Status</th>
+          <th>Recorded At</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for rec in records %}
+          <tr>
+            <td class="fw-semibold">{{ rec.date|date:"d M Y" }}</td>
+            <td class="fw-bold text-main">{{ rec.user.username }}</td>
+            <td class="small text-muted">{% if rec.batch %}{{ rec.batch.name }}{% elif rec.live_class %}{{ rec.live_class.title }}{% elif rec.course %}{{ rec.course.title }}{% else %}Campus / Online Session{% endif %}</td>
+            <td><span class="badge {% if rec.mode == 'ONLINE' %}badge-online{% else %}badge-offline{% endif %}">{{ rec.get_mode_display }}</span></td>
+            <td><span class="badge bg-secondary-subtle text-secondary">{{ rec.get_verification_method_display }}</span></td>
+            <td>
+              {% if rec.status == 'PRESENT' %}
+                <span class="badge bg-success">Present</span>
+              {% elif rec.status == 'ABSENT' %}
+                <span class="badge bg-danger">Absent</span>
+              {% else %}
+                <span class="badge bg-warning text-dark">{{ rec.get_status_display }}</span>
+              {% endif %}
+            </td>
+            <td class="small text-muted">{{ rec.created_at|date:"H:i" }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="text-center text-muted py-4">No attendance records logged today.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

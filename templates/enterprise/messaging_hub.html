@@ -1,0 +1,121 @@
+{% extends 'portal_base.html' %}
+
+{% block title %}Messaging & Knowledge Base - EduSphere LMS Pro{% endblock %}
+{% block page_title %}Communication Hub, Doubt Solving & Knowledge Base{% endblock %}
+{% block page_subtitle %}Real-Time Direct & Batch Messaging, Abuse Moderation, FAQs & Help Center{% endblock %}
+
+{% block portal_content %}
+<div class="row g-4 mb-4">
+  <div class="col-lg-4">
+    <div class="card shadow-sm p-3 mb-3">
+      <h6 class="fw-bold mb-3">Start New Conversation</h6>
+      <form method="POST">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="start_thread">
+        <div class="mb-2">
+          <select name="peer_id" class="form-select form-select-sm" required>
+            {% for p in potential_peers %}<option value="{{ p.id }}">{{ p.get_full_name|default:p.username }} ({{ p.get_role_display }})</option>{% endfor %}
+          </select>
+        </div>
+        <div class="mb-2"><input type="text" name="title" class="form-control form-control-sm" placeholder="Subject / Doubt Topic"></div>
+        <div class="mb-2"><input type="text" name="body" class="form-control form-control-sm" placeholder="Type your message..." required></div>
+        <button class="btn btn-primary btn-sm w-100" type="submit">Send Message</button>
+      </form>
+    </div>
+
+    <div class="card shadow-sm p-3">
+      <h6 class="fw-bold mb-2">Active Threads</h6>
+      <div class="list-group list-group-flush">
+        {% for t in threads %}
+          <a href="?thread={{ t.id }}" class="list-group-item list-group-item-action {% if active_thread and active_thread.id == t.id %}active{% endif %}">
+            <div class="fw-semibold small">{{ t.title|default:"Direct Chat" }}</div>
+            <div class="small opacity-75">{{ t.updated_at|timesince }} ago</div>
+          </a>
+        {% empty %}
+          <div class="text-muted small py-2">No threads yet.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card shadow-sm p-4 mb-4">
+      {% if active_thread %}
+        <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
+          <h6 class="fw-bold mb-0">{{ active_thread.title }}</h6>
+          <span class="badge bg-info-subtle text-info">Live WebSocket + HTTP Sync</span>
+        </div>
+        <div id="chatMessages" class="mb-3" style="max-height: 280px; overflow-y: auto;">
+          {% for m in active_thread.messages.all %}
+            <div class="p-2 mb-2 rounded border {% if m.sender == user %}bg-primary text-white ms-5{% else %}bg-body-tertiary me-5{% endif %}">
+              <div class="d-flex justify-content-between small fw-bold">
+                <span>{{ m.sender.get_full_name|default:m.sender.username }}</span>
+                <span>{{ m.sent_at|date:"H:i" }}</span>
+              </div>
+              <div class="small">{{ m.body }}</div>
+            </div>
+          {% endfor %}
+        </div>
+        <form method="POST" class="d-flex gap-2">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="send_message">
+          <input type="text" name="body" class="form-control" placeholder="Write a reply..." required>
+          <button class="btn btn-primary" type="submit"><i class="bi bi-send"></i></button>
+        </form>
+      {% else %}
+        <div class="text-center text-muted py-5">Select or start a thread to collaborate with teachers and peers.</div>
+      {% endif %}
+    </div>
+
+    {% if is_moderator and flagged_messages %}
+    <div class="card shadow-sm p-4 mb-4 border-warning">
+      <h6 class="fw-bold text-warning mb-3"><i class="bi bi-shield-exclamation me-1"></i> Community Moderation Queue ({{ flagged_messages|length }})</h6>
+      {% for fm in flagged_messages %}
+        <div class="border rounded p-2 mb-2 d-flex justify-content-between align-items-center flex-wrap gap-2 small">
+          <div><strong>{{ fm.sender.username }}:</strong> {{ fm.body }} <span class="text-muted">({{ fm.abuse_reason }})</span></div>
+          <form method="POST" class="d-flex gap-1">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="moderate_message">
+            <input type="hidden" name="message_id" value="{{ fm.id }}">
+            <button name="decision" value="approve" class="btn btn-sm btn-outline-success">Keep</button>
+            <button name="decision" value="delete" class="btn btn-sm btn-outline-danger">Remove</button>
+          </form>
+        </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="card shadow-sm p-4 mb-4">
+      <h6 class="fw-bold mb-2">Community Privacy &amp; Block Controls</h6>
+      <form method="POST" class="d-flex gap-2 mb-2">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="block_user">
+        <select name="peer_id" class="form-select form-select-sm">
+          {% for p in potential_peers %}<option value="{{ p.id }}">{{ p.get_full_name|default:p.username }}</option>{% endfor %}
+        </select>
+        <button type="submit" class="btn btn-sm btn-outline-danger">Block User</button>
+      </form>
+      {% for b in my_blocks %}
+        <form method="POST" class="d-inline">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="unblock_user">
+          <input type="hidden" name="peer_id" value="{{ b.blocked_id }}">
+          <button type="submit" class="btn btn-sm btn-light border">Unblock {{ b.blocked.username }} &times;</button>
+        </form>
+      {% endfor %}
+    </div>
+
+    <div class="card shadow-sm p-4">
+      <h6 class="fw-bold mb-3"><i class="bi bi-book text-primary me-1"></i> Frequently Asked Questions & Knowledge Base</h6>
+      {% for faq in faqs %}
+        <div class="mb-2">
+          <div class="fw-semibold small text-primary">Q: {{ faq.question }}</div>
+          <div class="small text-muted">{{ faq.answer }}</div>
+        </div>
+      {% empty %}
+        <div class="small text-muted">Browse platform guides or submit a support ticket if you need assistance.</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

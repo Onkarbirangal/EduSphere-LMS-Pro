@@ -1,0 +1,172 @@
+{% extends 'portal_base.html' %}
+
+{% block title %}Admin Control Center - EduSphere LMS Pro{% endblock %}
+{% block page_title %}Enterprise Admin Control Center{% endblock %}
+{% block page_subtitle %}Multi-Tenant SaaS Plans, Custom RBAC Permissions, Tenant Config, Maintenance & Audit Security{% endblock %}
+
+{% block portal_content %}
+<div class="row g-4 mb-4">
+  <!-- Tenant Switcher & Subscription -->
+  <div class="col-lg-6">
+    <div class="card shadow-sm p-4 h-100">
+      <h5 class="fw-bold mb-3"><i class="bi bi-building-gear text-primary me-2"></i> SaaS Tenant & Subscription Plan</h5>
+      {% if user.is_superadmin %}
+      <form method="POST" class="mb-3 d-flex gap-2">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="switch_tenant">
+        <select name="institute_id" class="form-select">
+          {% for inst in institutes %}
+            <option value="{{ inst.id }}" {% if active_inst and inst.id == active_inst.id %}selected{% endif %}>{{ inst.name }} ({{ inst.code }})</option>
+          {% endfor %}
+        </select>
+        <button class="btn btn-outline-primary" type="submit">Switch Tenant</button>
+      </form>
+      {% endif %}
+
+      {% if active_inst %}
+        <div class="p-3 rounded bg-body-tertiary mb-3">
+          <div class="d-flex justify-content-between">
+            <strong>{{ active_inst.name }}</strong>
+            <span class="badge bg-primary">{{ active_inst.saas_subscription.get_plan_tier_display|default:"Active Plan" }}</span>
+          </div>
+          {% if quota_status %}
+          <div class="row text-center mt-3 small">
+            <div class="col-4"><div class="fw-bold">{{ quota_status.users_used }} / {{ quota_status.users_limit }}</div><div class="text-muted">Users Quota</div></div>
+            <div class="col-4"><div class="fw-bold">{{ quota_status.courses_used }} / {{ quota_status.courses_limit }}</div><div class="text-muted">Courses Quota</div></div>
+            <div class="col-4"><div class="fw-bold">{{ quota_status.branches_used }} / {{ quota_status.branches_limit }}</div><div class="text-muted">Branches Quota</div></div>
+          </div>
+          {% endif %}
+        </div>
+
+        <form method="POST" class="row g-2">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="update_subscription">
+          <div class="col-md-5">
+            <select name="plan_tier" class="form-select form-select-sm">
+              <option value="FREE">Free Plan (50 users)</option>
+              <option value="STARTER">Starter Plan (250 users)</option>
+              <option value="PROFESSIONAL" selected>Professional Plan (1000 users)</option>
+              <option value="ENTERPRISE">Enterprise Plan (Unlimited/10k)</option>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <select name="billing_cycle" class="form-select form-select-sm">
+              <option value="MONTHLY">Monthly Billing</option>
+              <option value="ANNUAL">Annual Billing</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <button class="btn btn-primary btn-sm w-100" type="submit">Apply Plan</button>
+          </div>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Tenant Configuration & Maintenance -->
+  <div class="col-lg-6">
+    <div class="card shadow-sm p-4 h-100">
+      <h5 class="fw-bold mb-3"><i class="bi bi-sliders text-success me-2"></i> Tenant Branding, AI & Maintenance</h5>
+      <form method="POST">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="update_tenant_config">
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Brand Color</label>
+            <input type="color" name="primary_color" class="form-control form-control-color w-100" value="{{ active_inst.config.primary_color|default:'#2563eb' }}">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Default Language</label>
+            <select name="default_language" class="form-select form-select-sm">
+              <option value="en" {% if active_inst.config.default_language == 'en' %}selected{% endif %}>English</option>
+              <option value="mr" {% if active_inst.config.default_language == 'mr' %}selected{% endif %}>Marathi</option>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">GSTIN</label>
+            <input type="text" name="gstin" class="form-control form-control-sm" value="{{ active_inst.config.gstin|default:'' }}" placeholder="27AABCE1234F1Z5">
+          </div>
+          <div class="col-md-6">
+            <div class="form-check form-switch">
+              <input class="form-check-input" type="checkbox" name="ai_enabled" id="aiSwitch" {% if active_inst.config.ai_enabled|default:True %}checked{% endif %}>
+              <label class="form-check-label small fw-semibold" for="aiSwitch">Enable AI Smart Assistant</label>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="form-check form-switch">
+              <input class="form-check-input" type="checkbox" name="maintenance_mode" id="maintSwitch" {% if active_inst.config.maintenance_mode %}checked{% endif %}>
+              <label class="form-check-label small fw-semibold text-danger" for="maintSwitch">Maintenance Mode</label>
+            </div>
+          </div>
+        </div>
+        <button class="btn btn-success btn-sm mt-3" type="submit">Save Tenant Configuration</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Custom Roles & Account Suspension -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-5">
+    <div class="card shadow-sm p-4">
+      <h6 class="fw-bold mb-3"><i class="bi bi-shield-lock text-primary me-1"></i> Create Custom RBAC Role</h6>
+      <form method="POST">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="create_custom_role">
+        <div class="mb-2"><input type="text" name="role_name" class="form-control form-control-sm" placeholder="Role Name e.g. Academic Auditor" required></div>
+        <div class="mb-2">
+          <select name="module_name" class="form-select form-select-sm">
+            <option value="courses">Courses Module</option>
+            <option value="students">Students Module</option>
+            <option value="payments">Finance & Payments</option>
+            <option value="hr">HR & Payroll</option>
+            <option value="placement">Placement Portal</option>
+          </select>
+        </div>
+        <div class="d-flex gap-3 mb-3 small">
+          <label><input type="checkbox" name="can_read" checked> Read</label>
+          <label><input type="checkbox" name="can_write"> Write</label>
+          <label><input type="checkbox" name="can_update"> Update</label>
+          <label><input type="checkbox" name="can_delete"> Delete</label>
+        </div>
+        <button class="btn btn-primary btn-sm" type="submit">Create Role</button>
+      </form>
+      <hr>
+      <ul class="list-group list-group-flush small">
+        {% for cr in custom_roles %}
+          <li class="list-group-item px-0 d-flex justify-content-between">
+            <strong>{{ cr.name }}</strong>
+            <span class="text-muted">{% for p in cr.permissions.all %}{{ p.module_name }}{% endfor %}</span>
+          </li>
+        {% empty %}
+          <li class="list-group-item px-0 text-muted">No custom roles defined yet.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card shadow-sm p-4">
+      <h6 class="fw-bold mb-3"><i class="bi bi-journal-text text-warning me-1"></i> Security & Audit Activity Logs</h6>
+      <div class="table-responsive" style="max-height: 290px;">
+        <table class="table table-sm table-hover align-middle small">
+          <thead><tr><th>User</th><th>Action</th><th>Target</th><th>IP</th><th>When</th></tr></thead>
+          <tbody>
+            {% for a in recent_audits %}
+              <tr>
+                <td class="fw-semibold">{{ a.user.username|default:"System" }}</td>
+                <td><span class="badge bg-secondary-subtle text-dark">{{ a.action }}</span></td>
+                <td>{{ a.target_model }} #{{ a.target_id }}</td>
+                <td>{{ a.ip_address|default:"-" }}</td>
+                <td>{{ a.created_at|timesince }} ago</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="text-center text-muted">No audit logs yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

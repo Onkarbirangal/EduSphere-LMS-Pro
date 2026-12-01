@@ -1,0 +1,62 @@
+{% extends 'portal_base.html' %}
+
+{% block title %}Assignments - Student Portal{% endblock %}
+{% block page_title %}Homework & Project Submissions{% endblock %}
+{% block page_subtitle %}Review assigned tasks, upload your homework files, and read teacher feedback{% endblock %}
+
+{% block portal_content %}
+<div class="row g-4">
+  {% for a in assignments %}
+    <div class="col-lg-6">
+      <div class="card h-100 shadow-sm p-4 d-flex flex-column">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <h5 class="fw-bold mb-0 text-main">{{ a.title }}</h5>
+          <span class="badge bg-primary-subtle text-primary">{{ a.max_marks }} Marks</span>
+        </div>
+        <div class="text-muted small mb-3">Course: {{ a.course.title }} &bull; Due: <strong class="text-danger">{{ a.due_date|date:"d M Y, H:i" }}</strong></div>
+        
+        <p class="text-muted small mb-3 flex-grow-1">{{ a.instructions }}</p>
+
+        {% if a.attachment %}
+          <div class="mb-3">
+            <a href="{{ a.attachment.url }}" target="_blank" class="btn btn-sm btn-outline-secondary">
+              <i class="bi bi-paperclip me-1"></i> Download Reference Brief
+            </a>
+          </div>
+        {% endif %}
+
+        <div class="pt-3 border-top mt-auto">
+          {% if a.id in submitted_assignment_ids %}
+            <span class="badge bg-success p-2 w-100 d-block"><i class="bi bi-check-circle-fill me-1"></i> Assignment Already Submitted</span>
+          {% else %}
+            <!-- Upload Modal / Accordion -->
+            <button class="btn btn-primary w-100" data-bs-toggle="collapse" data-bs-target="#submitForm{{ a.id }}">
+              <i class="bi bi-upload me-1"></i> Submit Homework
+            </button>
+            <div class="collapse mt-3" id="submitForm{{ a.id }}">
+              <form method="POST" enctype="multipart/form-data">
+                {% csrf_token %}
+                <input type="hidden" name="submit_assignment" value="1">
+                <input type="hidden" name="assignment_id" value="{{ a.id }}">
+                <div class="mb-2">
+                  <label class="form-label small fw-semibold">Upload File (PDF, DOCX, ZIP)</label>
+                  <input type="file" name="submitted_file" class="form-control form-control-sm" required>
+                </div>
+                <div class="mb-2">
+                  <label class="form-label small fw-semibold">Notes / Text Remarks</label>
+                  <textarea name="text_content" class="form-control form-control-sm" rows="2" placeholder="Optional comments..."></textarea>
+                </div>
+                <button type="submit" class="btn btn-sm btn-success w-100">Upload & Confirm Submission</button>
+              </form>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  {% empty %}
+    <div class="col-12 text-center py-5 text-muted">
+      <h4>No assignments assigned at this time.</h4>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

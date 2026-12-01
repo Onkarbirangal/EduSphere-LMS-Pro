@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+
+{% block title %}Book Store & Digital Library - EduSphere LMS Pro{% endblock %}
+
+{% block content %}
+<div class="py-4 border-bottom" style="background-color: var(--bg-card);">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center">
+      <div>
+        <h1 class="h3 fw-bold mb-1"><i class="bi bi-book-half text-primary me-2"></i> Digital Library & Book Store</h1>
+        <p class="text-muted mb-0">Browse digital textbooks, study packages, notes, and order physical books</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="container py-5">
+  <div class="row g-4">
+    <!-- Categories & Search -->
+    <div class="col-lg-3">
+      <div class="card p-4 shadow-sm position-sticky" style="top: 90px;">
+        <h5 class="fw-bold mb-3"><i class="bi bi-funnel me-1"></i> Filter Books</h5>
+        <form method="GET" action="{% url 'book_store' %}">
+          <div class="mb-3">
+            <input type="text" name="q" class="form-control" placeholder="Search title, author, subject..." value="{{ search_query }}">
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold text-muted">Category</label>
+            <select name="category" class="form-select" onchange="this.form.submit()">
+              <option value="">All Categories</option>
+              {% for cat in categories %}
+                <option value="{{ cat.slug }}" {% if selected_category == cat.slug %}selected{% endif %}>{{ cat.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <button type="submit" class="btn btn-primary w-100">Search</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Book Grid -->
+    <div class="col-lg-9">
+      <div class="row g-4">
+        {% for book in books %}
+          <div class="col-md-6 col-xl-4">
+            <div class="card h-100 p-3 shadow-sm text-center d-flex flex-column">
+              <span class="badge {% if book.book_type == 'DIGITAL' %}bg-info text-dark{% elif book.book_type == 'PHYSICAL' %}bg-warning text-dark{% else %}bg-primary{% endif %} align-self-end mb-2 small">
+                {{ book.get_book_type_display }}
+              </span>
+              <img src="{{ book.cover_url }}" alt="{{ book.title }}" class="img-fluid rounded mb-3 mx-auto" style="height: 160px; object-fit: contain;">
+              <h6 class="fw-bold mb-1 text-main">{{ book.title }}</h6>
+              <div class="text-muted small mb-1">By {{ book.author }}</div>
+              <div class="text-muted small mb-2">{% if book.subject %}{{ book.subject }}{% elif book.category %}{{ book.category.name }}{% else %}General Library{% endif %} &bull; {{ book.pages }} Pages</div>
+              
+              <div class="mt-auto pt-3 border-top d-flex align-items-center justify-content-between">
+                <span class="fw-bold text-success fs-5">₹{{ book.price }}</span>
+                {% if book.digital_file %}
+                  <a href="{{ book.digital_file.url }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                    <i class="bi bi-file-earmark-pdf me-1"></i> Read PDF
+                  </a>
+                {% else %}
+                  <button class="btn btn-sm btn-primary" onclick="alert('Order placed! Our institute librarian has registered this physical book order.')">
+                    <i class="bi bi-cart-plus me-1"></i> Order Copy
+                  </button>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        {% empty %}
+          <div class="col-12 text-center py-5 text-muted">
+            <i class="bi bi-journal-x display-2 mb-3 d-block"></i>
+            <h5>No books found matching this filter.</h5>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

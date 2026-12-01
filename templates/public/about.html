@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+
+{% block title %}About Us - {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row align-items-center g-4 mb-5">
+    <div class="col-lg-7">
+      <span class="badge bg-primary-subtle text-primary mb-2">Version 5.0 Education Ecosystem</span>
+      <h1 class="fw-bold mb-3">Built for Real Institutes, Educators &amp; Learners</h1>
+      <p class="lead text-muted">
+        {{ SITE_NAME|default:'EduSphere LMS Pro' }} unifies Online Live Classrooms (LiveKit/WebRTC), Private Adaptive Video Streaming (HLS/VOD),
+        Academic Scheduling, Online Examinations, Digital Library, Placement Cell, AI Tutoring, and Complete Campus ERP in one responsive platform.
+      </p>
+      <div class="d-flex flex-wrap gap-2 mt-3">
+        <a href="{% url 'course_catalog' %}" class="btn btn-primary">Explore Courses</a>
+        <a href="{% url 'contact_demo' %}" class="btn btn-outline-primary">Request Live Demo</a>
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="row g-3">
+        <div class="col-6"><div class="card p-3 text-center shadow-sm"><h3 class="fw-bold text-primary mb-0">{{ stats.students_count }}</h3><small class="text-muted">Active Learners</small></div></div>
+        <div class="col-6"><div class="card p-3 text-center shadow-sm"><h3 class="fw-bold text-success mb-0">{{ stats.faculty_count }}</h3><small class="text-muted">Expert Faculty</small></div></div>
+        <div class="col-6"><div class="card p-3 text-center shadow-sm"><h3 class="fw-bold text-warning mb-0">{{ stats.courses_count }}</h3><small class="text-muted">Published Courses</small></div></div>
+        <div class="col-6"><div class="card p-3 text-center shadow-sm"><h3 class="fw-bold text-info mb-0">{{ stats.institutes_count }}</h3><small class="text-muted">Partner Campuses</small></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

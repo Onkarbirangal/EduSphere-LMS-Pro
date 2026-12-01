@@ -1,0 +1,171 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ course.title }} - EduSphere LMS Pro{% endblock %}
+
+{% block content %}
+<!-- Course Header Banner -->
+<section class="py-5 text-white" style="background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);">
+  <div class="container">
+    <div class="row align-items-center g-4">
+      <div class="col-lg-8">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+          <span class="badge bg-primary px-3 py-1">{{ course.category.name|default:'General' }}</span>
+          <span class="badge bg-warning text-dark px-3 py-1">{{ course.get_delivery_mode_display }}</span>
+          <span class="badge bg-secondary px-3 py-1">{{ course.get_level_display }}</span>
+        </div>
+        <h1 class="display-5 fw-bold mb-3">{{ course.title }}</h1>
+        <p class="lead text-white-50 mb-4">{{ course.short_description }}</p>
+
+        <div class="d-flex flex-wrap gap-4 text-white-50 small">
+          <div><i class="bi bi-person-fill text-primary me-1"></i> Instructor: <strong class="text-white">{{ course.instructor.get_full_name|default:course.instructor.username }}</strong></div>
+          <div><i class="bi bi-clock-fill text-warning me-1"></i> Duration: <strong class="text-white">{{ course.duration_hours }} Hours</strong></div>
+          <div><i class="bi bi-translate text-info me-1"></i> Language: <strong class="text-white">{{ course.get_language_display }}</strong></div>
+          <div><i class="bi bi-star-fill text-warning me-1"></i> Rating: <strong class="text-white">{{ course.average_rating }} / 5.0 ({{ course.reviews_count }})</strong></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Course Body & Enrollment Card -->
+<div class="container py-5">
+  <div class="row g-5">
+    <div class="col-lg-8">
+      <!-- Overview -->
+      <div class="card p-4 mb-4 shadow-sm">
+        <h4 class="fw-bold mb-3">Course Description</h4>
+        <div class="text-muted" style="line-height: 1.8;">
+          {{ course.description|linebreaks }}
+        </div>
+      </div>
+
+      <!-- Learning Outcomes -->
+      {% if course.learning_outcomes %}
+        <div class="card p-4 mb-4 shadow-sm">
+          <h4 class="fw-bold mb-3">What You Will Learn</h4>
+          <div class="row g-2">
+            {% for item in course.learning_outcomes.splitlines %}
+              {% if item.strip %}
+                <div class="col-md-6 d-flex align-items-start gap-2">
+                  <i class="bi bi-check-circle-fill text-success fs-5"></i>
+                  <span class="text-muted small">{{ item.strip }}</span>
+                </div>
+              {% endif %}
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+
+      <!-- Syllabus Curriculum Accordion -->
+      <div class="card p-4 mb-4 shadow-sm">
+        <h4 class="fw-bold mb-3">Curriculum & Course Content</h4>
+        <div class="accordion" id="curriculumAccordion">
+          {% for section in sections %}
+            <div class="accordion-item mb-2 border rounded">
+              <h2 class="accordion-header" id="heading{{ section.id }}">
+                <button class="accordion-button {% if not forloop.first %}collapsed{% endif %} fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#collapse{{ section.id }}" aria-expanded="{% if forloop.first %}true{% else %}false{% endif %}" aria-controls="collapse{{ section.id }}">
+                  <i class="bi bi-folder2-open me-2 text-primary"></i>
+                  {{ section.title }}
+                  <span class="badge bg-secondary-subtle text-secondary ms-auto me-3 small">{{ section.lessons.count }} lecture{{ section.lessons.count|pluralize }}</span>
+                </button>
+              </h2>
+              <div id="collapse{{ section.id }}" class="accordion-collapse collapse {% if forloop.first %}show{% endif %}" aria-labelledby="heading{{ section.id }}" data-bs-parent="#curriculumAccordion">
+                <div class="accordion-body p-0">
+                  <ul class="list-group list-group-flush">
+                    {% for lesson in section.lessons.all %}
+                      <li class="list-group-item d-flex align-items-center justify-content-between py-3">
+                        <div class="d-flex align-items-center gap-3">
+                          <i class="bi {% if lesson.lesson_type == 'VIDEO' %}bi-play-circle text-primary{% elif lesson.lesson_type == 'PDF_NOTE' %}bi-file-earmark-pdf text-danger{% else %}bi-file-text text-secondary{% endif %} fs-5"></i>
+                          <div>
+                            <div class="fw-medium text-main small">{{ lesson.title }}</div>
+                            <span class="text-muted" style="font-size: 0.75rem;">{{ lesson.get_lesson_type_display }} &bull; {{ lesson.duration_minutes }} mins</span>
+                          </div>
+                        </div>
+                        <div>
+                          {% if lesson.is_preview_allowed %}
+                            <span class="badge bg-success-subtle text-success border border-success-subtle">Free Preview</span>
+                          {% else %}
+                            <i class="bi bi-lock-fill text-muted" title="Requires Enrollment"></i>
+                          {% endif %}
+                        </div>
+                      </li>
+                    {% empty %}
+                      <li class="list-group-item text-muted small py-3">Lessons for this section are being prepared.</li>
+                    {% endfor %}
+                  </ul>
+                </div>
+              </div>
+            </div>
+          {% empty %}
+            <div class="text-muted text-center py-4">Syllabus content will be updated shortly.</div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Student Reviews -->
+      <div class="card p-4 shadow-sm">
+        <h4 class="fw-bold mb-3">Student Reviews & Ratings</h4>
+        <div class="d-flex flex-column gap-3">
+          {% for review in reviews %}
+            <div class="border-bottom pb-3">
+              <div class="d-flex align-items-center justify-content-between mb-1">
+                <strong class="text-main">{{ review.user.get_full_name|default:review.user.username }}</strong>
+                <span class="text-warning small">
+                  {% for i in "12345" %}
+                    <i class="bi {% if forloop.counter <= review.rating %}bi-star-fill{% else %}bi-star{% endif %}"></i>
+                  {% endfor %}
+                </span>
+              </div>
+              <p class="text-muted small mb-0">{{ review.comment }}</p>
+            </div>
+          {% empty %}
+            <p class="text-muted small mb-0">No reviews yet. Be the first student to review this course!</p>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Enrollment Sidebar -->
+    <div class="col-lg-4">
+      <div class="card shadow border-primary border-opacity-25 p-4 position-sticky" style="top: 90px; border-radius: 16px;">
+        <img src="{{ course.thumbnail_url }}" alt="{{ course.title }}" class="img-fluid rounded mb-3" style="max-height: 220px; object-fit: cover; width: 100%;">
+        
+        <div class="mb-3">
+          {% if course.is_free or course.price == 0 %}
+            <h2 class="fw-bold text-success mb-0">FREE</h2>
+          {% else %}
+            <div class="d-flex align-items-baseline gap-2">
+              <h2 class="fw-bold text-primary mb-0">₹{{ course.effective_price }}</h2>
+              {% if course.discounted_price %}
+                <span class="text-muted text-decoration-line-through">₹{{ course.price }}</span>
+                <span class="badge bg-danger small">{{ course.discount_percentage }}% OFF</span>
+              {% endif %}
+            </div>
+          {% endif %}
+        </div>
+
+        <div class="d-grid gap-2 mb-4">
+          {% if is_enrolled %}
+            <a href="{% url 'student_course_player' course.slug %}" class="btn btn-success btn-lg shadow-sm">
+              <i class="bi bi-play-circle-fill me-2"></i> Continue Learning
+            </a>
+          {% else %}
+            <a href="{% url 'checkout_course' course.slug %}" class="btn btn-primary btn-lg shadow-sm">
+              <i class="bi bi-cart-check-fill me-2"></i> {% if course.is_free or course.price == 0 %}Enroll For Free{% else %}Enroll Now (Razorpay){% endif %}
+            </a>
+          {% endif %}
+        </div>
+
+        <h6 class="fw-bold small text-uppercase text-muted mb-3">This course includes:</h6>
+        <ul class="list-unstyled small d-flex flex-column gap-2 text-muted mb-0">
+          <li><i class="bi bi-camera-video text-primary me-2"></i> {{ course.duration_hours }} hours on-demand learning</li>
+          <li><i class="bi bi-file-earmark-text text-danger me-2"></i> Downloadable notes and study materials</li>
+          <li><i class="bi bi-phone text-success me-2"></i> Access on mobile, tablet, and desktop</li>
+          <li><i class="bi bi-award text-warning me-2"></i> Certificate of completion with QR verification</li>
+          <li><i class="bi bi-infinity text-info me-2"></i> Full lifetime course access</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

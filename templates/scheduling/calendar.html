@@ -1,0 +1,347 @@
+{% extends 'portal_base.html' %}
+
+{% block title %}Master Academic Calendar - EduSphere LMS Pro{% endblock %}
+{% block page_title %}Master Academic Calendar & Event Scheduler{% endblock %}
+{% block page_subtitle %}Centralized real-time scheduling for live classes, exams, assignments, holidays, and campus events{% endblock %}
+
+{% block extra_css %}
+<style>
+  .fc .fc-toolbar-title {
+    font-size: clamp(1rem, 2.5vw, 1.25rem);
+    font-weight: 700;
+  }
+  .fc .fc-header-toolbar {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .fc-event {
+    border-radius: 6px;
+    padding: 2px 4px;
+    font-size: 0.82rem;
+    cursor: pointer;
+  }
+  .fc-theme-standard td, .fc-theme-standard th {
+    border-color: var(--border-color);
+  }
+  .fc-theme-standard .fc-scrollgrid {
+    border-color: var(--border-color);
+  }
+  .calendar-category-pill {
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.2s ease;
+  }
+  .calendar-category-pill.active {
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    font-weight: 700;
+  }
+</style>
+{% endblock %}
+
+{% block portal_content %}
+<!-- Calendar Controls Bar -->
+<div class="card p-4 shadow-sm mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <!-- Category Filter Badges -->
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+      <span class="small fw-bold text-muted text-uppercase me-1"><i class="bi bi-funnel me-1"></i> Legend:</span>
+      <span class="badge calendar-category-pill active" data-type="" style="background-color: #0f172a;">All Events</span>
+      <span class="badge calendar-category-pill" data-type="LIVE_CLASS" style="background-color: #2563eb;">Live Classes</span>
+      <span class="badge calendar-category-pill" data-type="OFFLINE_CLASS" style="background-color: #f59e0b;">Offline Classes</span>
+      <span class="badge calendar-category-pill" data-type="EXAMINATION" style="background-color: #ef4444;">Exams</span>
+      <span class="badge calendar-category-pill" data-type="ASSIGNMENT_DEADLINE" style="background-color: #06b6d4;">Assignments</span>
+      <span class="badge calendar-category-pill" data-type="HOLIDAY" style="background-color: #10b981;">Holidays</span>
+      <span class="badge calendar-category-pill" data-type="FEE_DEADLINE" style="background-color: #f43f5e;">Fees Due</span>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="d-flex gap-2">
+      <a href="{% url 'calendar_export_ical' %}" class="btn btn-sm btn-outline-secondary">
+        <i class="bi bi-cloud-arrow-down me-1"></i> Sync iCal (.ics)
+      </a>
+      <button class="btn btn-sm btn-outline-secondary" onclick="window.print()">
+        <i class="bi bi-printer me-1"></i> Print
+      </button>
+      {% if is_admin or is_teacher %}
+        <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#createEventModal">
+          <i class="bi bi-plus-circle me-1"></i> Schedule Event
+        </button>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- FullCalendar Container -->
+<div class="card p-4 shadow-sm">
+  <div id="masterAcademicCalendar"></div>
+</div>
+
+<!-- Event Detail Modal -->
+<div class="modal fade" id="eventDetailModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg">
+      <div class="modal-header text-white" id="modalHeaderColor" style="background-color: #2563eb;">
+        <h5 class="modal-title fw-bold" id="eventModalTitle">Event Details</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-4">
+        <div class="d-flex align-items-center gap-2 mb-3">
+          <span class="badge" id="eventModalTypeBadge" style="background-color: #2563eb;">Type</span>
+          <span class="text-muted small" id="eventModalTime">Time Range</span>
+        </div>
+        <p class="text-main mb-3" id="eventModalDescription">Description...</p>
+
+        <div class="p-3 bg-body-tertiary rounded small mb-3">
+          <div class="mb-1">Location / Classroom: <strong class="text-main" id="eventModalLocation">--</strong></div>
+          <div class="mb-1">Associated Course: <strong class="text-main" id="eventModalCourse">--</strong></div>
+          <div class="mb-1">Batch Cohort: <strong class="text-main" id="eventModalBatch">--</strong></div>
+          <div>Organized By: <strong class="text-main" id="eventModalCreator">--</strong></div>
+        </div>
+
+        <div id="eventModalLinkContainer" class="d-grid">
+          <a href="#" target="_blank" id="eventModalJoinBtn" class="btn btn-primary">
+            <i class="bi bi-box-arrow-up-right me-1"></i> Join Virtual Classroom
+          </a>
+        </div>
+      </div>
+      <div class="modal-footer justify-content-between">
+        {% if is_admin or is_teacher %}
+          <button type="button" id="eventDeleteBtn" class="btn btn-sm btn-outline-danger">
+            <i class="bi bi-trash me-1"></i> Delete Event
+          </button>
+        {% else %}
+          <div></div>
+        {% endif %}
+        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Create Event Modal (Admin / Teacher) -->
+{% if is_admin or is_teacher %}
+<div class="modal fade" id="createEventModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content border-0 shadow-lg">
+      <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title fw-bold"><i class="bi bi-calendar-plus me-2"></i> Schedule Calendar Event</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form id="createEventForm">
+        <div class="modal-body p-4">
+          <div class="row g-3 mb-3">
+            <div class="col-md-8">
+              <label class="form-label small fw-semibold">Event Title</label>
+              <input type="text" id="newEventTitle" class="form-control" placeholder="e.g. Masterclass Lecture / Unit Test" required>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">Event Category</label>
+              <select id="newEventCategory" class="form-select">
+                {% for code, name in event_types %}
+                  <option value="{{ code }}">{{ name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Start Date & Time</label>
+              <input type="datetime-local" id="newEventStart" class="form-control" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">End Date & Time</label>
+              <input type="datetime-local" id="newEventEnd" class="form-control" required>
+            </div>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Associated Course (Optional)</label>
+              <select id="newEventCourse" class="form-select">
+                <option value="">None / General</option>
+                {% for c in courses %}
+                  <option value="{{ c.id }}">{{ c.title }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Target Batch (Optional)</label>
+              <select id="newEventBatch" class="form-select">
+                <option value="">None / All Students</option>
+                {% for b in batches %}
+                  <option value="{{ b.id }}">{{ b.name }} ({{ b.code }})</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Location / Classroom</label>
+              <input type="text" id="newEventLocation" class="form-control" placeholder="Room 101 or Virtual Jitsi Room">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Meeting URL / Link</label>
+              <input type="url" id="newEventLink" class="form-control" placeholder="https://...">
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Description & Agenda</label>
+            <textarea id="newEventDesc" class="form-control" rows="2" placeholder="Topics, agenda, prerequisites..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary px-4"><i class="bi bi-check-circle me-1"></i> Save Event</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<!-- FullCalendar 6 Bundle -->
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const calendarEl = document.getElementById('masterAcademicCalendar');
+  let activeTypeFilter = '';
+
+  const calendar = new FullCalendar.Calendar(calendarEl, {
+    initialView: 'dayGridMonth',
+    headerToolbar: {
+      left: 'prev,next today',
+      center: 'title',
+      right: 'dayGridMonth,timeGridWeek,timeGridDay,listWeek'
+    },
+    editable: {% if is_admin or is_teacher %}true{% else %}false{% endif %},
+    selectable: true,
+    dayMaxEvents: true,
+    events: function(info, successCallback, failureCallback) {
+      let url = '/api/calendar/events/?start=' + info.startStr + '&end=' + info.endStr;
+      if (activeTypeFilter) {
+        url += '&event_type=' + activeTypeFilter;
+      }
+      fetch(url)
+        .then(res => res.json())
+        .then(data => successCallback(data))
+        .catch(err => failureCallback(err));
+    },
+    eventClick: function(info) {
+      const ev = info.event;
+      const props = ev.extendedProps;
+      
+      document.getElementById('eventModalTitle').textContent = ev.title;
+      document.getElementById('modalHeaderColor').style.backgroundColor = ev.backgroundColor || '#2563eb';
+      document.getElementById('eventModalTypeBadge').textContent = props.event_type;
+      document.getElementById('eventModalTypeBadge').style.backgroundColor = ev.backgroundColor || '#2563eb';
+      
+      const s = ev.start ? ev.start.toLocaleString([], {dateStyle:'short', timeStyle:'short'}) : '';
+      const e = ev.end ? ev.end.toLocaleString([], {dateStyle:'short', timeStyle:'short'}) : '';
+      document.getElementById('eventModalTime').textContent = s + (e ? ' - ' + e : '');
+      document.getElementById('eventModalDescription').textContent = props.description || 'No description provided.';
+      document.getElementById('eventModalLocation').textContent = props.location || '--';
+      document.getElementById('eventModalCourse').textContent = props.course || 'None';
+      document.getElementById('eventModalBatch').textContent = props.batch || 'All';
+      document.getElementById('eventModalCreator').textContent = props.creator || 'Admin';
+
+      const joinBtn = document.getElementById('eventModalJoinBtn');
+      const linkContainer = document.getElementById('eventModalLinkContainer');
+      if (props.meeting_link) {
+        joinBtn.href = props.meeting_link;
+        linkContainer.classList.remove('d-none');
+      } else {
+        linkContainer.classList.add('d-none');
+      }
+
+      const delBtn = document.getElementById('eventDeleteBtn');
+      if (delBtn) {
+        delBtn.onclick = function() {
+          if (confirm('Are you sure you want to delete this event?')) {
+            fetch('/api/calendar/events/' + ev.id + '/delete/', { method: 'POST' })
+              .then(r => r.json())
+              .then(data => {
+                bootstrap.Modal.getInstance(document.getElementById('eventDetailModal')).hide();
+                calendar.refetchEvents();
+              });
+          }
+        };
+      }
+
+      const modal = new bootstrap.Modal(document.getElementById('eventDetailModal'));
+      modal.show();
+    },
+    eventDrop: function(info) {
+      const ev = info.event;
+      fetch('/api/calendar/events/' + ev.id + '/update/', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          start_time: ev.start.toISOString(),
+          end_time: ev.end ? ev.end.toISOString() : ev.start.toISOString()
+        })
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.status !== 'success') {
+          info.revert();
+          alert('Conflict or error: ' + data.message);
+        }
+      })
+      .catch(() => info.revert());
+    }
+  });
+
+  calendar.render();
+
+  // Category Filter Pills
+  document.querySelectorAll('.calendar-category-pill').forEach(pill => {
+    pill.addEventListener('click', function() {
+      document.querySelectorAll('.calendar-category-pill').forEach(p => p.classList.remove('active'));
+      this.classList.add('active');
+      activeTypeFilter = this.getAttribute('data-type');
+      calendar.refetchEvents();
+    });
+  });
+
+  // Create Event Form Submit
+  const createForm = document.getElementById('createEventForm');
+  if (createForm) {
+    createForm.addEventListener('submit', function(e) {
+      e.preventDefault();
+      const payload = {
+        title: document.getElementById('newEventTitle').value,
+        event_type: document.getElementById('newEventCategory').value,
+        start_time: document.getElementById('newEventStart').value,
+        end_time: document.getElementById('newEventEnd').value,
+        course_id: document.getElementById('newEventCourse').value || null,
+        batch_id: document.getElementById('newEventBatch').value || null,
+        location: document.getElementById('newEventLocation').value,
+        meeting_link: document.getElementById('newEventLink').value,
+        description: document.getElementById('newEventDesc').value
+      };
+
+      fetch('/api/calendar/events/create/', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(payload)
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.status === 'success') {
+          bootstrap.Modal.getInstance(document.getElementById('createEventModal')).hide();
+          createForm.reset();
+          calendar.refetchEvents();
+        } else {
+          alert('Error: ' + data.message);
+        }
+      });
+    });
+  }
+});
+</script>
+{% endblock %}

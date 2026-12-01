@@ -1,0 +1,60 @@
+{% extends 'portal_base.html' %}
+
+{% block title %}Batches & Timetables - EduSphere LMS Pro{% endblock %}
+{% block page_title %}Batch & Classroom Scheduling{% endblock %}
+{% block page_subtitle %}Allocate rooms, manage batch capacity, assign teachers and track schedules{% endblock %}
+
+{% block portal_content %}
+<div class="card shadow-sm overflow-hidden">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle table-custom mb-0">
+      <thead>
+        <tr>
+          <th>Batch Name & Code</th>
+          <th>Course</th>
+          <th>Mode</th>
+          <th>Location / Room</th>
+          <th>Capacity</th>
+          <th>Schedule</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for batch in batches %}
+          <tr>
+            <td>
+              <div class="fw-bold text-main">{{ batch.name }}</div>
+              <small class="text-muted">{{ batch.code }}</small>
+            </td>
+            <td class="small fw-semibold">{{ batch.course.title }}</td>
+            <td>
+              <span class="badge {% if batch.mode == 'ONLINE' %}badge-online{% elif batch.mode == 'OFFLINE' %}badge-offline{% else %}badge-hybrid{% endif %}">
+                {{ batch.get_mode_display }}
+              </span>
+            </td>
+            <td class="small text-muted">
+              {% if batch.branch %}
+                {{ batch.branch.name }} - Room {{ batch.classroom.room_number|default:'TBD' }}
+              {% else %}
+                Virtual Classroom Server
+              {% endif %}
+            </td>
+            <td>
+              <span class="fw-semibold">{{ batch.current_students_count }} / {{ batch.max_capacity }}</span>
+              {% if batch.is_full %}
+                <span class="badge bg-danger ms-1">Full</span>
+              {% endif %}
+            </td>
+            <td class="small text-muted">{{ batch.schedule_description }}</td>
+            <td>
+              <span class="badge bg-success">{{ batch.get_status_display }}</span>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="text-center text-muted py-4">No batches active.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

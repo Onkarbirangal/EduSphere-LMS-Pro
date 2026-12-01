@@ -1,0 +1,94 @@
+{% extends 'portal_base.html' %}
+
+{% block title %}Examinations & Question Banks - EduSphere LMS Pro{% endblock %}
+{% block page_title %}Online & Offline Examinations{% endblock %}
+{% block page_subtitle %}Review scheduled tests, computerized grading, student submissions and passing metrics{% endblock %}
+
+{% block portal_content %}
+<div class="row g-4 mb-4">
+  <div class="col-12">
+    <div class="card shadow-sm overflow-hidden">
+      <div class="card-header bg-transparent">
+        <h6 class="fw-bold mb-0 text-main"><i class="bi bi-file-earmark-check text-primary me-2"></i> All Scheduled Examinations</h6>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle table-custom mb-0">
+          <thead>
+            <tr>
+              <th>Exam Title</th>
+              <th>Course</th>
+              <th>Type</th>
+              <th>Total Marks</th>
+              <th>Passing Marks</th>
+              <th>Duration</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for exam in examinations %}
+              <tr>
+                <td>
+                  <div class="fw-bold text-main">{{ exam.title }}</div>
+                  <small class="text-muted">{{ exam.instructions|truncatechars:40 }}</small>
+                </td>
+                <td class="small fw-semibold">{{ exam.course.title }}</td>
+                <td><span class="badge {% if exam.exam_type == 'ONLINE' %}bg-primary{% else %}bg-warning text-dark{% endif %}">{{ exam.get_exam_type_display }}</span></td>
+                <td class="fw-bold text-main">{{ exam.total_marks }}</td>
+                <td class="text-success fw-semibold">{{ exam.passing_marks }}</td>
+                <td class="small">{{ exam.duration_minutes }} Mins</td>
+                <td>
+                  <span class="badge bg-success">Published</span>
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="7" class="text-center text-muted py-4">No exams configured yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12">
+    <div class="card shadow-sm overflow-hidden">
+      <div class="card-header bg-transparent">
+        <h6 class="fw-bold mb-0 text-main"><i class="bi bi-person-lines-fill text-success me-2"></i> Recent Student Exam Attempts & Auto-Evaluations</h6>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle table-custom mb-0">
+          <thead>
+            <tr>
+              <th>Student</th>
+              <th>Exam</th>
+              <th>Score</th>
+              <th>Percentage</th>
+              <th>Result</th>
+              <th>Attempted At</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for att in attempts %}
+              <tr>
+                <td class="fw-bold text-main">{{ att.student.username }}</td>
+                <td class="small">{{ att.examination.title }}</td>
+                <td class="fw-bold">{{ att.total_score }} / {{ att.examination.total_marks }}</td>
+                <td>{{ att.percentage }}%</td>
+                <td>
+                  {% if att.is_passed %}
+                    <span class="badge bg-success">PASS</span>
+                  {% else %}
+                    <span class="badge bg-danger">FAIL</span>
+                  {% endif %}
+                </td>
+                <td class="small text-muted">{{ att.started_at|date:"d M Y, H:i" }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="6" class="text-center text-muted py-4">No exam attempts logged yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

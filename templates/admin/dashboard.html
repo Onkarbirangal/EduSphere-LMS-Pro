@@ -1,0 +1,212 @@
+{% extends 'portal_base.html' %}
+
+{% block title %}Super Admin Executive Dashboard - EduSphere LMS Pro{% endblock %}
+{% block page_title %}Executive Administration Dashboard{% endblock %}
+{% block page_subtitle %}Comprehensive Institute Oversight, Analytics, and Revenue Controls{% endblock %}
+
+{% block portal_content %}
+<!-- KPI Stat Cards -->
+<div class="responsive-kpi-grid mb-4">
+  <div>
+    <div class="card stat-card shadow-sm h-100">
+      <div class="d-flex align-items-center justify-content-between">
+        <div>
+          <span class="text-muted small fw-semibold text-uppercase">Total Students</span>
+          <h3 class="fw-bold my-1 text-main">{{ stats.total_students }}</h3>
+          <span class="text-success small"><i class="bi bi-arrow-up-right"></i> Active enrollments</span>
+        </div>
+        <div class="stat-icon stat-icon-blue">
+          <i class="bi bi-people-fill"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="card stat-card shadow-sm h-100">
+      <div class="d-flex align-items-center justify-content-between">
+        <div>
+          <span class="text-muted small fw-semibold text-uppercase">Total Revenue</span>
+          <h3 class="fw-bold my-1 text-success">₹{{ stats.total_revenue|floatformat:0 }}</h3>
+          <span class="text-muted small">₹{{ stats.monthly_revenue|floatformat:0 }} this month</span>
+        </div>
+        <div class="stat-icon stat-icon-green">
+          <i class="bi bi-currency-rupee"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="card stat-card shadow-sm h-100">
+      <div class="d-flex align-items-center justify-content-between">
+        <div>
+          <span class="text-muted small fw-semibold text-uppercase">Live & Hybrid Batches</span>
+          <h3 class="fw-bold my-1 text-warning">{{ stats.total_batches }}</h3>
+          <span class="text-muted small">{{ stats.total_courses }} Courses Active</span>
+        </div>
+        <div class="stat-icon stat-icon-amber">
+          <i class="bi bi-diagram-3-fill"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="card stat-card shadow-sm h-100">
+      <div class="d-flex align-items-center justify-content-between">
+        <div>
+          <span class="text-muted small fw-semibold text-uppercase">Avg Exam Score</span>
+          <h3 class="fw-bold my-1 text-info">{{ stats.avg_exam_score }}%</h3>
+          <span class="text-success small">{{ stats.overall_attendance_rate }}% Attendance</span>
+        </div>
+        <div class="stat-icon stat-icon-purple">
+          <i class="bi bi-award-fill"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Revenue and Fast Action Links -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-8">
+    <div class="card p-4 shadow-sm h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0 text-main"><i class="bi bi-graph-up text-primary me-2"></i> Monthly Revenue Growth (INR)</h6>
+        <span class="badge bg-primary-subtle text-primary">FY 2026</span>
+      </div>
+      <div class="chart-wrap" style="height: 280px;">
+        <canvas id="revenueChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card p-4 shadow-sm h-100">
+      <h6 class="fw-bold mb-3 text-main"><i class="bi bi-lightning-charge-fill text-warning me-2"></i> Quick Operations</h6>
+      <div class="d-grid gap-2">
+        <a href="{% url 'admin_users' %}" class="btn btn-outline-primary text-start p-2 small">
+          <i class="bi bi-person-plus me-2"></i> Add or Manage Users
+        </a>
+        <a href="{% url 'admin_live_classes' %}" class="btn btn-outline-danger text-start p-2 small">
+          <i class="bi bi-broadcast me-2"></i> Broadcast Live Lecture
+        </a>
+        <a href="{% url 'admin_batches' %}" class="btn btn-outline-warning text-dark text-start p-2 small">
+          <i class="bi bi-plus-circle me-2"></i> Create Offline/Hybrid Batch
+        </a>
+        <a href="{% url 'admin_examinations' %}" class="btn btn-outline-success text-start p-2 small">
+          <i class="bi bi-file-earmark-check me-2"></i> Review Exams & Results
+        </a>
+        <a href="{% url 'export_revenue_excel' %}" class="btn btn-outline-secondary text-start p-2 small">
+          <i class="bi bi-file-earmark-excel me-2"></i> Export Financial Ledger (.xlsx)
+        </a>
+        <a href="{% url 'export_students_excel' %}" class="btn btn-outline-secondary text-start p-2 small">
+          <i class="bi bi-download me-2"></i> Export Students Directory (.xlsx)
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Transactions & Enrollments -->
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card p-4 shadow-sm h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0 text-main"><i class="bi bi-person-check text-success me-2"></i> Recent Student Enrollments</h6>
+        <a href="{% url 'admin_courses' %}" class="small text-decoration-none">View All</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle table-custom mb-0">
+          <thead>
+            <tr>
+              <th>Student</th>
+              <th>Course</th>
+              <th>Status</th>
+              <th>Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in recent_enrollments %}
+              <tr>
+                <td class="fw-semibold text-main">{{ item.user.username }}</td>
+                <td class="small text-muted">{{ item.course.title|truncatechars:24 }}</td>
+                <td><span class="badge bg-success-subtle text-success small">{{ item.get_status_display }}</span></td>
+                <td class="small text-muted">{{ item.enrollment_date|date:"d M" }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="4" class="text-center text-muted py-3">No enrollments yet</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card p-4 shadow-sm h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0 text-main"><i class="bi bi-receipt text-primary me-2"></i> Recent Payment Transactions</h6>
+        <a href="{% url 'admin_payments' %}" class="small text-decoration-none">View All</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle table-custom mb-0">
+          <thead>
+            <tr>
+              <th>Order ID</th>
+              <th>User</th>
+              <th>Amount</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in recent_payments %}
+              <tr>
+                <td><code>{{ p.order_id|truncatechars:14 }}</code></td>
+                <td class="small fw-semibold">{{ p.user.username }}</td>
+                <td class="fw-bold text-success">₹{{ p.amount }}</td>
+                <td><span class="badge {% if p.status == 'SUCCESS' %}bg-success{% else %}bg-secondary{% endif %} small">{{ p.get_status_display }}</span></td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="4" class="text-center text-muted py-3">No payments recorded</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const ctx = document.getElementById('revenueChart');
+  if (ctx) {
+    new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+        datasets: [{
+          label: 'Revenue (₹)',
+          data: [45000, 52000, 68000, 74000, 89000, 95000, 112000, 128000, 140000, 155000, 168000, 185000],
+          borderColor: '#2563eb',
+          backgroundColor: 'rgba(37, 99, 235, 0.1)',
+          fill: true,
+          tension: 0.35,
+          borderWidth: 2
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { grid: { color: 'rgba(0,0,0,0.05)' } },
+          x: { grid: { display: false } }
+        }
+      }
+    });
+  }
+</script>
+{% endblock %}

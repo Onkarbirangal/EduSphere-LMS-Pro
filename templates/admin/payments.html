@@ -1,0 +1,76 @@
+{% extends 'portal_base.html' %}
+
+{% block title %}Payments & Financial Management - EduSphere LMS Pro{% endblock %}
+{% block page_title %}Razorpay Transactions, Fees & Invoices{% endblock %}
+{% block page_subtitle %}Live revenue logs, automated GST invoices, tuition installments, and refund controls{% endblock %}
+
+{% block portal_content %}
+<div class="row g-4 mb-4">
+  <div class="col-md-6 col-xl-4">
+    <div class="card p-3 shadow-sm stat-card">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <span class="text-muted small">Total Captured Revenue</span>
+          <h3 class="fw-bold my-1 text-success">₹{{ total_revenue|floatformat:2 }}</h3>
+        </div>
+        <div class="stat-icon stat-icon-green"><i class="bi bi-wallet2"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6 col-xl-4 ms-auto text-md-end align-self-center">
+    <a href="{% url 'export_revenue_excel' %}" class="btn btn-success">
+      <i class="bi bi-file-earmark-excel me-1"></i> Export Financial Ledger (.xlsx)
+    </a>
+  </div>
+</div>
+
+<div class="card shadow-sm overflow-hidden mb-4">
+  <div class="card-header bg-transparent">
+    <h6 class="fw-bold mb-0 text-main"><i class="bi bi-credit-card text-primary me-2"></i> Razorpay & Tuition Transactions</h6>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle table-custom mb-0">
+      <thead>
+        <tr>
+          <th>Order ID</th>
+          <th>User</th>
+          <th>Purpose</th>
+          <th>Amount</th>
+          <th>Payment ID</th>
+          <th>Status</th>
+          <th>Date</th>
+          <th class="text-end">Invoice</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in payments %}
+          <tr>
+            <td><code>{{ p.order_id }}</code></td>
+            <td class="fw-bold text-main">{{ p.user.username }}</td>
+            <td class="small">{{ p.get_purpose_display }}</td>
+            <td class="fw-bold text-success">₹{{ p.amount }}</td>
+            <td class="small text-muted">{{ p.razorpay_payment_id|default:'Pending' }}</td>
+            <td>
+              {% if p.status == 'SUCCESS' %}
+                <span class="badge bg-success">SUCCESS</span>
+              {% else %}
+                <span class="badge bg-secondary">{{ p.get_status_display }}</span>
+              {% endif %}
+            </td>
+            <td class="small text-muted">{{ p.created_at|date:"d M Y, H:i" }}</td>
+            <td class="text-end">
+              {% if p.invoice %}
+                <a href="{% url 'view_invoice' p.invoice.invoice_number %}" target="_blank" class="btn btn-sm btn-outline-primary">
+                  <i class="bi bi-receipt"></i>
+                </a>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="8" class="text-center text-muted py-4">No payment records logged.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,87 @@
+{% extends 'portal_base.html' %}
+
+{% block title %}Health, Safety &amp; Welfare Support - {{ SITE_NAME }}{% endblock %}
+{% block page_title %}Student Health, Safety &amp; Welfare Services{% endblock %}
+{% block page_subtitle %}Emergency First-Aid Contacts, Confidential Counselling &amp; Authorized Anti-Ragging / Incident Reporting{% endblock %}
+
+{% block portal_content %}
+<div class="row g-4 mb-4">
+  <div class="col-12">
+    <div class="card p-3 p-md-4 shadow-sm border-danger border-opacity-25">
+      <h6 class="fw-bold text-danger mb-3"><i class="bi bi-telephone-plus-fill me-2" aria-hidden="true"></i> Campus Emergency &amp; First-Aid Contacts</h6>
+      <div class="row g-2">
+        {% for c in contacts %}
+          <div class="col-md-4"><div class="p-2 border rounded bg-body-tertiary small"><strong>{{ c.service_name }}</strong><br>{{ c.phone }} &bull; {{ c.location }} ({{ c.availability }})</div></div>
+        {% empty %}
+          <div class="col-md-4 small text-muted">Campus Medical Desk &amp; Anti-Ragging Helpline configured by Admin below.</div>
+        {% endfor %}
+      </div>
+      {% if is_welfare_officer %}
+      <form method="POST" class="row g-2 mt-3 border-top pt-3">
+        {% csrf_token %}<input type="hidden" name="action" value="add_emergency_contact">
+        <div class="col-md-4"><input type="text" name="service_name" class="form-control form-control-sm" placeholder="Service e.g. Medical First-Aid Desk" required></div>
+        <div class="col-md-3"><input type="text" name="phone" class="form-control form-control-sm" placeholder="Helpline Number" required></div>
+        <div class="col-md-3"><input type="text" name="location" class="form-control form-control-sm" placeholder="Location"></div>
+        <div class="col-md-2"><button type="submit" class="btn btn-sm btn-outline-danger w-100">Add Contact</button></div>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card p-3 p-md-4 shadow-sm mb-4">
+      <h6 class="fw-bold mb-3"><i class="bi bi-heart-pulse text-primary me-2" aria-hidden="true"></i> Book Confidential Counselling / Accessibility Support</h6>
+      <form method="POST" class="row g-2 mb-3">
+        {% csrf_token %}<input type="hidden" name="action" value="book_counselling">
+        <div class="col-6"><label class="small">Date</label><input type="date" name="preferred_date" class="form-control form-control-sm" required></div>
+        <div class="col-6"><label class="small">Time</label><input type="time" name="preferred_time" class="form-control form-control-sm" value="15:00" required></div>
+        <div class="col-12"><input type="text" name="support_topic" class="form-control form-control-sm" placeholder="Counselling or Accessibility Support Topic" required></div>
+        <div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" name="is_accessibility_request" id="accReq"><label class="form-check-label small" for="accReq">Accessibility accommodation request</label></div></div>
+        <div class="col-12"><button type="submit" class="btn btn-sm btn-primary w-100">Request Confidential Appointment</button></div>
+      </form>
+      <div class="small">
+        {% for a in appointments %}
+          <div class="border-top py-2">
+            <strong>{{ a.support_topic }}</strong> ({{ a.preferred_date }}) — <span class="badge bg-info-subtle text-info">{{ a.get_status_display }}</span>
+            {% if a.confidential_notes %}<div class="text-muted">Notes: {{ a.confidential_notes }}</div>{% endif %}
+          </div>
+        {% empty %}
+          <p class="text-muted mb-0">No appointments scheduled.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card p-3 p-md-4 shadow-sm">
+      <h6 class="fw-bold mb-3"><i class="bi bi-shield-lock text-danger me-2" aria-hidden="true"></i> Incident &amp; Anti-Ragging Reporting (Access Restricted)</h6>
+      <form method="POST" class="row g-2 mb-3">
+        {% csrf_token %}<input type="hidden" name="action" value="report_incident">
+        <div class="col-6"><select name="incident_type" class="form-select form-select-sm">{% for v, l in incident_types %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div>
+        <div class="col-6"><input type="text" name="location" class="form-control form-control-sm" placeholder="Location" required></div>
+        <div class="col-12"><textarea name="description" rows="2" class="form-control form-control-sm" placeholder="Describe incident details securely..." required></textarea></div>
+        <div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" name="is_confidential" checked id="incConf"><label class="form-check-label small" for="incConf">Keep restricted to authorized welfare officers</label></div></div>
+        <div class="col-12"><button type="submit" class="btn btn-sm btn-danger w-100">Submit Incident Report</button></div>
+      </form>
+      <div class="small">
+        {% for inc in incidents %}
+          <div class="border-top py-2">
+            <strong>{{ inc.incident_code }}</strong>: {{ inc.get_incident_type_display }} ({{ inc.location }}) — <span class="badge bg-warning text-dark">{{ inc.get_status_display }}</span>
+            {% if is_welfare_officer and inc.status != 'RESOLVED' %}
+            <form method="POST" class="d-flex gap-1 mt-1">
+              {% csrf_token %}<input type="hidden" name="action" value="resolve_incident"><input type="hidden" name="incident_id" value="{{ inc.id }}">
+              <input type="text" name="resolution_notes" class="form-control form-control-sm" placeholder="Action taken...">
+              <button class="btn btn-sm btn-outline-success">Resolve</button>
+            </form>
+            {% endif %}
+          </div>
+        {% empty %}
+          <p class="text-muted mb-0">No incident reports visible to your account.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

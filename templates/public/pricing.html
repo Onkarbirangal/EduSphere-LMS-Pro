@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+
+{% block title %}SaaS Pricing Plans - {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="text-center mb-5">
+    <h2 class="fw-bold">Transparent Multi-Institute SaaS Pricing</h2>
+    <p class="text-muted">Scale cleanly from independent educators to multi-campus universities.</p>
+  </div>
+  <div class="row g-4">
+    {% for p in plans %}
+    <div class="col-md-6 col-xl-3">
+      <div class="card p-4 shadow-sm h-100 d-flex flex-column {% if p.code == 'PROFESSIONAL' %}border-primary border-2{% endif %}">
+        <span class="badge {% if p.code == 'PROFESSIONAL' %}bg-primary{% else %}bg-secondary{% endif %} align-self-start mb-2">{{ p.code }}</span>
+        <h5 class="fw-bold">{{ p.name }}</h5>
+        <div class="my-3"><span class="fs-2 fw-bold">{{ p.price }}</span> <span class="text-muted small">{{ p.cycle }}</span></div>
+        <div class="small text-muted mb-3">{{ p.users }} &bull; {{ p.courses }} &bull; {{ p.storage }}</div>
+        <ul class="list-unstyled small d-flex flex-column gap-2 mb-4 flex-grow-1">
+          {% for h in p.highlights %}
+            <li><i class="bi bi-check-circle-fill text-success me-2" aria-hidden="true"></i>{{ h }}</li>
+          {% endfor %}
+        </ul>
+        <a href="{% url 'register_institute' %}?plan={{ p.code }}" class="btn {% if p.code == 'PROFESSIONAL' %}btn-primary{% else %}btn-outline-primary{% endif %} w-100">Choose {{ p.name }}</a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

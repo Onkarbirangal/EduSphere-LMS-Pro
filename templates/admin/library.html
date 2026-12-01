@@ -1,0 +1,69 @@
+{% extends 'portal_base.html' %}
+
+{% block title %}Library & Book Inventory - EduSphere LMS Pro{% endblock %}
+{% block page_title %}Digital Library & Bookstore Management{% endblock %}
+{% block page_subtitle %}Inventory levels, library loan due dates, fines, and student physical book orders{% endblock %}
+
+{% block portal_content %}
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card shadow-sm overflow-hidden mb-4">
+      <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0 text-main"><i class="bi bi-book-half text-primary me-2"></i> Book Catalog & Stock Levels</h6>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle table-custom mb-0">
+          <thead>
+            <tr>
+              <th>Title & Author</th>
+              <th>Type</th>
+              <th>Category</th>
+              <th>Price</th>
+              <th>Stock</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for b in books %}
+              <tr>
+                <td>
+                  <div class="fw-bold text-main">{{ b.title }}</div>
+                  <small class="text-muted">{{ b.author }}</small>
+                </td>
+                <td><span class="badge {% if b.book_type == 'DIGITAL' %}bg-info text-dark{% else %}bg-warning text-dark{% endif %}">{{ b.get_book_type_display }}</span></td>
+                <td class="small">{{ b.category.name|default:'General' }}</td>
+                <td class="fw-bold text-success">₹{{ b.price }}</td>
+                <td>
+                  {% if b.stock_quantity > 0 %}
+                    <span class="badge bg-success">{{ b.stock_quantity }} Available</span>
+                  {% else %}
+                    <span class="badge bg-danger">Out of Stock</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="text-center text-muted py-4">No books registered in inventory.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card shadow-sm p-4 mb-4">
+      <h6 class="fw-bold mb-3 text-main"><i class="bi bi-clock-history text-warning me-2"></i> Active Library Loans</h6>
+      <ul class="list-group list-group-flush">
+        {% for issue in issues %}
+          <li class="list-group-item py-3 px-0">
+            <div class="fw-bold text-main small">{{ issue.book.title }}</div>
+            <div class="text-muted small">Issued to: {{ issue.user.username }}</div>
+            <div class="text-danger small fw-semibold">Due: {{ issue.due_date|date:"d M Y" }}</div>
+          </li>
+        {% empty %}
+          <li class="list-group-item text-muted small py-3 px-0">No active book loans.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

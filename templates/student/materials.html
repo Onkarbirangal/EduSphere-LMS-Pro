@@ -1,0 +1,36 @@
+{% extends 'portal_base.html' %}
+
+{% block title %}Notes & Materials - Student Portal{% endblock %}
+{% block page_title %}Study Materials & Notes{% endblock %}
+{% block page_subtitle %}Download chapter PDFs, formulas, cheat sheets, and practical lab manuals{% endblock %}
+
+{% block portal_content %}
+<div class="row g-4">
+  {% for m in materials %}
+    <div class="col-md-6 col-xl-4">
+      <div class="card h-100 shadow-sm p-4 d-flex flex-column">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="badge bg-secondary-subtle text-secondary small">{{ m.get_file_type_display }}</span>
+          <span class="text-muted small">{{ m.created_at|date:"d M Y" }}</span>
+        </div>
+        <h5 class="fw-bold mb-1 text-main">{{ m.title }}</h5>
+        <div class="text-muted small mb-3">Course: {{ m.course.title }}</div>
+        <p class="text-muted small mb-4 flex-grow-1">{{ m.description|default:'No specific description provided.' }}</p>
+
+        <div class="pt-3 border-top mt-auto d-flex justify-content-between align-items-center">
+          <span class="text-muted small"><i class="bi bi-person-fill me-1"></i> {{ m.uploaded_by.username }}</span>
+          {% if m.file %}
+            <a href="{{ m.file.url }}" target="_blank" class="btn btn-sm btn-primary">
+              <i class="bi bi-download me-1"></i> Download
+            </a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  {% empty %}
+    <div class="col-12 text-center py-5 text-muted">
+      <h4>No study materials uploaded for your enrolled courses yet.</h4>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,90 @@
+{% extends 'portal_base.html' %}
+
+{% block title %}Notes & Materials - Teacher Portal{% endblock %}
+{% block page_title %}Study Materials & Notes Management{% endblock %}
+{% block page_subtitle %}Upload chapter PDFs, assignment files, lab manuals, and presentation slides{% endblock %}
+
+{% block portal_content %}
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card p-4 shadow-sm mb-4">
+      <h6 class="fw-bold mb-3"><i class="bi bi-cloud-arrow-up text-primary me-2"></i> Upload New Resource</h6>
+      <form method="POST" enctype="multipart/form-data">
+        {% csrf_token %}
+        <input type="hidden" name="upload_material" value="1">
+        
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Document Title</label>
+          <input type="text" name="title" class="form-control" placeholder="e.g. Chapter 4 Lecture Notes & Cheat Sheet" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Course</label>
+          <select name="course_id" class="form-select" required>
+            {% for c in courses %}
+              <option value="{{ c.id }}">{{ c.title }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">File Type</label>
+          <select name="file_type" class="form-select">
+            <option value="PDF">PDF Document</option>
+            <option value="DOCX">Word Document</option>
+            <option value="PPTX">PowerPoint Slides</option>
+            <option value="ZIP">ZIP Code Archive</option>
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Attach File</label>
+          <input type="file" name="file" class="form-control" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Short Description</label>
+          <textarea name="description" class="form-control" rows="2"></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary w-100">Upload & Share with Students</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card shadow-sm overflow-hidden">
+      <div class="card-header bg-transparent">
+        <h6 class="fw-bold mb-0 text-main">Uploaded Materials</h6>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle table-custom mb-0">
+          <thead>
+            <tr>
+              <th>Title</th>
+              <th>Course</th>
+              <th>Format</th>
+              <th>Uploaded</th>
+              <th class="text-end">Download</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for m in materials %}
+              <tr>
+                <td class="fw-bold text-main">{{ m.title }}</td>
+                <td class="small">{{ m.course.title }}</td>
+                <td><span class="badge bg-secondary-subtle text-secondary">{{ m.get_file_type_display }}</span></td>
+                <td class="small text-muted">{{ m.created_at|date:"d M Y" }}</td>
+                <td class="text-end">
+                  {% if m.file %}
+                    <a href="{{ m.file.url }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                      <i class="bi bi-download"></i>
+                    </a>
+                  {% endif %}
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="text-center text-muted py-4">No materials uploaded yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,122 @@
+{% extends 'portal_base.html' %}
+
+{% block title %}System Health & Automation - EduSphere LMS Pro{% endblock %}
+{% block page_title %}System Health, AI Cost & Automation Monitor{% endblock %}
+{% block page_subtitle %}Live Database Probes, Background Task Queues, Idempotent Automation Rules & Failure Alerts{% endblock %}
+
+{% block portal_content %}
+<div class="row g-4 mb-4">
+  <div class="col-md-3">
+    <div class="card shadow-sm p-3 stat-card">
+      <span class="text-muted small">Database Connectivity</span>
+      <h4 class="fw-bold my-1 {% if db_ok %}text-success{% else %}text-danger{% endif %}">{% if db_ok %}HEALTHY (OK){% else %}ERROR{% endif %}</h4>
+      <span class="small text-muted">Primary ORM connection</span>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card shadow-sm p-3 stat-card">
+      <span class="text-muted small">AI Tokens Consumed</span>
+      <h4 class="fw-bold my-1 text-primary">{{ ai_total_tokens }}</h4>
+      <span class="small text-muted">Tracked across tenants</span>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card shadow-sm p-3 stat-card">
+      <span class="text-muted small">AI API Failure Alerts</span>
+      <h4 class="fw-bold my-1 {% if ai_failures %}text-warning{% else %}text-success{% endif %}">{{ ai_failures|length }}</h4>
+      <span class="small text-muted">Graceful fallback active</span>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card shadow-sm p-3 stat-card">
+      <span class="text-muted small">Failed Payment Orders</span>
+      <h4 class="fw-bold my-1 text-danger">{{ failed_payments|length }}</h4>
+      <span class="small text-muted">Requires reconciliation</span>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-5">
+    <div class="card shadow-sm p-4">
+      <h6 class="fw-bold mb-3"><i class="bi bi-lightning-charge-fill text-warning me-1"></i> Automation Rule Builder</h6>
+      <form method="POST" class="mb-3">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="create_rule">
+        <div class="mb-2"><input type="text" name="name" class="form-control form-control-sm" placeholder="Rule Name e.g. Low Attendance Alert" required></div>
+        <div class="row g-2 mb-2">
+          <div class="col-6">
+            <select name="trigger_event" class="form-select form-select-sm">
+              {% for val, lbl in trigger_choices %}<option value="{{ val }}">{{ lbl }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-6">
+            <select name="action_type" class="form-select form-select-sm">
+              {% for val, lbl in action_choices %}<option value="{{ val }}">{{ lbl }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="mb-2"><input type="text" name="message" class="form-control form-control-sm" placeholder="Notification / Action body..."></div>
+        <button class="btn btn-primary btn-sm w-100" type="submit">Add Automation Rule</button>
+      </form>
+      <hr>
+      <form method="POST" class="d-flex gap-2">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="test_trigger">
+        <select name="trigger_event" class="form-select form-select-sm">
+          {% for val, lbl in trigger_choices %}<option value="{{ val }}">{{ lbl }}</option>{% endfor %}
+        </select>
+        <button class="btn btn-outline-warning btn-sm" type="submit">Run Test Trigger</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card shadow-sm p-4">
+      <h6 class="fw-bold mb-3">Recent Idempotent Automation Executions</h6>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle small">
+          <thead><tr><th>Rule</th><th>User</th><th>Status</th><th>Executed</th></tr></thead>
+          <tbody>
+            {% for ex in automation_execs %}
+              <tr>
+                <td class="fw-semibold">{{ ex.rule.name }}</td>
+                <td>{{ ex.target_user.username|default:"System" }}</td>
+                <td><span class="badge {% if ex.status == 'SUCCESS' %}bg-success{% else %}bg-danger{% endif %}">{{ ex.status }}</span></td>
+                <td>{{ ex.executed_at|date:"d M H:i" }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="4" class="text-center text-muted">No automation executions yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="d-flex justify-content-end mb-3">
+  <a href="{% url 'integrations_center' %}" class="btn btn-sm btn-primary"><i class="bi bi-hdd-network me-1"></i> Open Integration &amp; API Key Center</a>
+</div>
+<div class="card shadow-sm p-4 mb-4">
+  <h6 class="fw-bold mb-3">Background Scheduled Jobs History</h6>
+  <div class="table-responsive">
+    <table class="table table-sm table-hover small">
+      <thead><tr><th>Job Name</th><th>Started</th><th>Processed</th><th>Status</th><th>Message</th></tr></thead>
+      <tbody>
+        {% for j in job_logs %}
+          <tr>
+            <td class="fw-bold">{{ j.job_name }}</td>
+            <td>{{ j.started_at|date:"d M Y H:i" }}</td>
+            <td>{{ j.items_processed }}</td>
+            <td><span class="badge bg-success">{{ j.status }}</span></td>
+            <td>{{ j.message }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" class="text-center text-muted">Run <code>python manage.py run_scheduler_engine</code> to populate job metrics.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

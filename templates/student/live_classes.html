@@ -1,0 +1,93 @@
+{% extends 'portal_base.html' %}
+
+{% block title %}Live Classes & Recordings - Student Portal{% endblock %}
+{% block page_title %}Live Interactive Classes & Recorded Archive{% endblock %}
+{% block page_subtitle %}Join scheduled video conferences or watch previous lecture recordings{% endblock %}
+
+{% block portal_content %}
+<div class="row g-4 mb-4">
+  <div class="col-12">
+    <div class="card shadow-sm overflow-hidden">
+      <div class="card-header bg-transparent">
+        <h6 class="fw-bold mb-0 text-main"><i class="bi bi-broadcast text-danger me-2"></i> Scheduled Live Lectures</h6>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle table-custom mb-0">
+          <thead>
+            <tr>
+              <th>Lecture Title</th>
+              <th>Course</th>
+              <th>Instructor</th>
+              <th>Scheduled Time</th>
+              <th>Duration</th>
+              <th class="text-end">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for lc in upcoming_classes %}
+              <tr>
+                <td>
+                  <div class="fw-bold text-main">{{ lc.title }}</div>
+                  <small class="text-muted">Live Jitsi Virtual Room</small>
+                </td>
+                <td class="small">{{ lc.course.title }}</td>
+                <td class="small fw-semibold">{{ lc.instructor.get_full_name|default:lc.instructor.username }}</td>
+                <td class="small text-muted">{{ lc.scheduled_at|date:"d M Y, H:i" }}</td>
+                <td class="small">{{ lc.duration_minutes }} Mins</td>
+                <td class="text-end">
+                  <a href="{% url 'student_live_room' lc.room_name %}" target="_blank" class="btn btn-sm btn-danger px-3">
+                    <i class="bi bi-camera-video-fill me-1"></i> Join Class
+                  </a>
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="6" class="text-center text-muted py-4">No live lectures currently scheduled.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recorded Archive -->
+  <div class="col-12">
+    <div class="card shadow-sm overflow-hidden">
+      <div class="card-header bg-transparent">
+        <h6 class="fw-bold mb-0 text-main"><i class="bi bi-camera-reels text-primary me-2"></i> Previous Lecture Recordings</h6>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle table-custom mb-0">
+          <thead>
+            <tr>
+              <th>Recording Title</th>
+              <th>Course</th>
+              <th>Duration</th>
+              <th>Recorded Date</th>
+              <th class="text-end">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for rec in recordings %}
+              <tr>
+                <td class="fw-bold text-main">{{ rec.title }}</td>
+                <td class="small">{{ rec.course.title }}</td>
+                <td class="small">{{ rec.duration_minutes }} mins</td>
+                <td class="small text-muted">{{ rec.created_at|date:"d M Y" }}</td>
+                <td class="text-end">
+                  {% if rec.video_url %}
+                    <a href="{{ rec.video_url }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                      <i class="bi bi-play-circle me-1"></i> Watch
+                    </a>
+                  {% endif %}
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="text-center text-muted py-4">No lecture recordings published yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

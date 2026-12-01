@@ -1,0 +1,270 @@
+{% extends 'base.html' %}
+
+{% block title %}EduSphere LMS Pro - Enterprise Learning Management Platform{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="py-5 border-bottom" style="background: linear-gradient(180deg, rgba(37, 99, 235, 0.05) 0%, rgba(255, 255, 255, 0) 100%);">
+  <div class="container py-lg-4">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-7">
+        <span class="saas-hero-badge mb-3">
+          <i class="bi bi-stars"></i> V8.0 AI-Powered Education ERP &amp; Live LMS
+        </span>
+        <h1 class="display-4 fw-extrabold text-main mb-3" style="letter-spacing: -1px; line-height: 1.15;">
+          Empower Learning Across <span class="text-primary">Online</span>, <span class="text-info">AI</span> &amp; <span class="text-warning">Campus</span> Classrooms.
+        </h1>
+        <p class="lead text-muted mb-4">
+          Unified SaaS platform for universities, coaching institutes, and educators — combining LiveKit WebRTC &amp; HLS streaming, 10-Agent AI Tutoring, NEP/CBCS ERP, online proctored exams, and QR-verified credentials.
+        </p>
+        
+        <div class="d-flex flex-wrap gap-3 mb-4">
+          <a href="{% url 'course_catalog' %}" class="btn btn-primary btn-lg px-4 shadow-sm">
+            <i class="bi bi-compass me-2"></i> Explore Courses
+          </a>
+          <a href="{% url 'offline_centers' %}" class="btn btn-outline-secondary btn-lg px-4">
+            <i class="bi bi-geo-alt me-2"></i> Offline Centers
+          </a>
+          {% if not user.is_authenticated %}
+            <a href="{% url 'register' %}" class="btn btn-warning btn-lg px-4 text-dark fw-bold shadow-sm">
+              <i class="bi bi-person-plus me-1"></i> Join as Student
+            </a>
+          {% else %}
+            <a href="{% url 'portal_dispatch' %}" class="btn btn-success btn-lg px-4 shadow-sm">
+              <i class="bi bi-speedometer2 me-1"></i> Go to Dashboard
+            </a>
+          {% endif %}
+        </div>
+
+        <div class="row g-3 pt-3 border-top">
+          <div class="col-4">
+            <h4 class="fw-bold mb-0 text-primary">{{ students_count|default:0 }}</h4>
+            <span class="text-muted small">Active Students</span>
+          </div>
+          <div class="col-4">
+            <h4 class="fw-bold mb-0 text-success">{{ courses_count|default:0 }}</h4>
+            <span class="text-muted small">Published Courses</span>
+          </div>
+          <div class="col-4">
+            <h4 class="fw-bold mb-0 text-warning">{{ institutes_count|default:0 }}</h4>
+            <span class="text-muted small">Active Institutes</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="card shadow-lg border-0 overflow-hidden" style="border-radius: 20px;">
+          <div class="bg-primary text-white p-4 text-center">
+            <i class="bi bi-mortarboard display-3 mb-2"></i>
+            <h4 class="fw-bold mb-1">EduSphere LMS Pro</h4>
+            <p class="small text-white-50 mb-0">Multi-Role Portal Access</p>
+          </div>
+          <div class="card-body p-4">
+            <div class="d-grid gap-2">
+              <a href="{% url 'login' %}" class="btn btn-outline-primary d-flex align-items-center justify-content-between p-3 rounded-3 text-start">
+                <div>
+                  <div class="fw-bold"><i class="bi bi-person-badge me-2"></i> Student Portal</div>
+                  <small class="text-muted">Courses, Live Lectures, Exams & Certs</small>
+                </div>
+                <i class="bi bi-arrow-right"></i>
+              </a>
+              <a href="{% url 'login' %}" class="btn btn-outline-secondary d-flex align-items-center justify-content-between p-3 rounded-3 text-start">
+                <div>
+                  <div class="fw-bold"><i class="bi bi-person-workspace me-2"></i> Teacher / Lecturer Portal</div>
+                  <small class="text-muted">Live Classes, Grading, Course Creation</small>
+                </div>
+                <i class="bi bi-arrow-right"></i>
+              </a>
+              <a href="{% url 'login' %}" class="btn btn-outline-dark d-flex align-items-center justify-content-between p-3 rounded-3 text-start">
+                <div>
+                  <div class="fw-bold"><i class="bi bi-shield-lock me-2"></i> Institute & Super Admin</div>
+                  <small class="text-muted">Finance, Batches, Branches, Analytics</small>
+                </div>
+                <i class="bi bi-arrow-right"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Delivery Modes Section -->
+<section class="py-5 border-bottom" style="background-color: var(--bg-card);">
+  <div class="container">
+    <div class="text-center max-w-700 mx-auto mb-5">
+      <span class="badge bg-secondary-subtle text-secondary px-3 py-1 rounded-pill fw-semibold mb-2">Modular Education</span>
+      <h2 class="fw-bold">Designed for Every Learning Mode</h2>
+      <p class="text-muted">Seamlessly shift between virtual live classrooms and physical brick-and-mortar institute centers.</p>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-md-4">
+        <div class="card h-100 p-4 border-primary border-opacity-25">
+          <div class="stat-icon stat-icon-blue mb-3">
+            <i class="bi bi-camera-video-fill"></i>
+          </div>
+          <h4 class="fw-bold">100% Online Learning</h4>
+          <p class="text-muted small">
+            Real-time interactive WebRTC / Jitsi live video lectures, screen sharing, live chat, whiteboards, and instant recording publication.
+          </p>
+          <ul class="list-unstyled small text-muted mb-4 d-flex flex-column gap-2">
+            <li><i class="bi bi-check-circle-fill text-success me-2"></i> Zero latency live lectures</li>
+            <li><i class="bi bi-check-circle-fill text-success me-2"></i> High-definition video player</li>
+            <li><i class="bi bi-check-circle-fill text-success me-2"></i> Online auto-graded exams</li>
+          </ul>
+          <a href="{% url 'course_catalog' %}?mode=ONLINE" class="btn btn-outline-primary mt-auto">Browse Online Courses</a>
+        </div>
+      </div>
+
+      <div class="col-md-4">
+        <div class="card h-100 p-4 border-warning border-opacity-25">
+          <div class="stat-icon stat-icon-amber mb-3">
+            <i class="bi bi-building-check"></i>
+          </div>
+          <h4 class="fw-bold">Offline Classroom LMS</h4>
+          <p class="text-muted small">
+            Multi-branch management, physical room allocation, batch timetables, QR-based student check-in, and cash/installments fee management.
+          </p>
+          <ul class="list-unstyled small text-muted mb-4 d-flex flex-column gap-2">
+            <li><i class="bi bi-check-circle-fill text-warning me-2"></i> QR & Manual daily attendance</li>
+            <li><i class="bi bi-check-circle-fill text-warning me-2"></i> Classroom equipment tracking</li>
+            <li><i class="bi bi-check-circle-fill text-warning me-2"></i> Offline exam mark sheets</li>
+          </ul>
+          <a href="{% url 'offline_centers' %}" class="btn btn-outline-warning text-dark mt-auto">View Offline Centers</a>
+        </div>
+      </div>
+
+      <div class="col-md-4">
+        <div class="card h-100 p-4 border-success border-opacity-25">
+          <div class="stat-icon stat-icon-green mb-3">
+            <i class="bi bi-arrow-repeat"></i>
+          </div>
+          <h4 class="fw-bold">Hybrid Flexibility</h4>
+          <p class="text-muted small">
+            Attend lectures at physical institute branches while accessing digital notes, video backups, homework submissions, and tests on mobile devices.
+          </p>
+          <ul class="list-unstyled small text-muted mb-4 d-flex flex-column gap-2">
+            <li><i class="bi bi-check-circle-fill text-success me-2"></i> Unified student profile</li>
+            <li><i class="bi bi-check-circle-fill text-success me-2"></i> Synchronized attendance</li>
+            <li><i class="bi bi-check-circle-fill text-success me-2"></i> 24/7 Digital book store access</li>
+          </ul>
+          <a href="{% url 'course_catalog' %}?mode=HYBRID" class="btn btn-outline-success mt-auto">Browse Hybrid Batches</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Featured Courses Section -->
+<section class="py-5">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-end mb-4">
+      <div>
+        <h2 class="fw-bold mb-1">Featured Programs & Courses</h2>
+        <p class="text-muted mb-0">Learn from top industry professionals and certified educators</p>
+      </div>
+      <a href="{% url 'course_catalog' %}" class="btn btn-outline-primary mt-2 mt-sm-0">View All Courses <i class="bi bi-arrow-right"></i></a>
+    </div>
+
+    <div class="row g-4">
+      {% for course in featured_courses %}
+        <div class="col-lg-4 col-md-6">
+          <div class="card h-100 overflow-hidden shadow-sm">
+            <div class="position-relative">
+              <img src="{{ course.thumbnail_url }}" alt="{{ course.title }}" class="card-img-top" style="height: 200px; object-fit: cover;">
+              <span class="position-absolute top-0 end-0 m-2 badge {% if course.delivery_mode == 'ONLINE' %}badge-online{% elif course.delivery_mode == 'OFFLINE' %}badge-offline{% else %}badge-hybrid{% endif %}">
+                {{ course.get_delivery_mode_display }}
+              </span>
+              <span class="position-absolute bottom-0 start-0 m-2 badge bg-dark bg-opacity-75">
+                <i class="bi bi-clock me-1"></i> {{ course.duration_hours }} Hours
+              </span>
+            </div>
+            <div class="card-body d-flex flex-column">
+              <div class="d-flex align-items-center gap-2 mb-2">
+                <span class="badge bg-secondary-subtle text-secondary small">{{ course.category.name|default:'General' }}</span>
+                <span class="text-muted small"><i class="bi bi-bar-chart-fill text-primary"></i> {{ course.get_level_display }}</span>
+              </div>
+              <h5 class="fw-bold mb-2">
+                <a href="{% url 'course_detail' course.slug %}" class="text-decoration-none text-main">{{ course.title }}</a>
+              </h5>
+              <p class="text-muted small mb-3 flex-grow-1">{{ course.short_description|truncatewords:15 }}</p>
+              
+              <div class="d-flex align-items-center justify-content-between pt-3 border-top mt-auto">
+                <div>
+                  {% if course.is_free or course.price == 0 %}
+                    <span class="fw-bold text-success fs-5">FREE</span>
+                  {% else %}
+                    <span class="fw-bold text-primary fs-5">₹{{ course.effective_price }}</span>
+                    {% if course.discounted_price %}
+                      <span class="text-muted text-decoration-line-through small ms-1">₹{{ course.price }}</span>
+                    {% endif %}
+                  {% endif %}
+                </div>
+                <a href="{% url 'course_detail' course.slug %}" class="btn btn-sm btn-primary px-3">View Details</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      {% empty %}
+        <div class="col-12 text-center py-5 text-muted">
+          <p>No featured courses found at this time.</p>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Book Store & Digital Library Showcase -->
+<section class="py-5 border-top border-bottom" style="background-color: var(--bg-card);">
+  <div class="container">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-6">
+        <span class="badge bg-success-subtle text-success px-3 py-1 rounded-pill fw-semibold mb-2">Integrated Bookstore</span>
+        <h2 class="fw-bold mb-3">Digital Library & Physical Book Delivery</h2>
+        <p class="text-muted mb-4">
+          Access thousands of curated course textbooks, question banks, study guides, and research PDFs. Read online instantly or order printed copies directly to your doorstep with real-time order tracking.
+        </p>
+        <div class="d-flex gap-3">
+          <a href="{% url 'book_store' %}" class="btn btn-success px-4">
+            <i class="bi bi-book-half me-1"></i> Visit Book Store
+          </a>
+          <a href="{% url 'verify_certificate' %}" class="btn btn-outline-secondary px-4">
+            <i class="bi bi-qr-code me-1"></i> Verify QR Certificate
+          </a>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="row g-3">
+          {% for book in featured_books %}
+            <div class="col-6">
+              <div class="card h-100 p-3 shadow-sm text-center">
+                <img src="{{ book.cover_url }}" alt="{{ book.title }}" class="img-fluid rounded mb-2 mx-auto" style="height: 140px; object-fit: contain;">
+                <h6 class="fw-bold mb-1 text-truncate">{{ book.title }}</h6>
+                <div class="text-muted small mb-2">{{ book.author }}</div>
+                <div class="fw-bold text-success">₹{{ book.price }}</div>
+              </div>
+            </div>
+          {% empty %}
+            <div class="col-12 text-center py-4 text-muted">Books will be displayed here.</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Call to action -->
+<section class="py-5 text-white text-center" style="background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);">
+  <div class="container py-4">
+    <h2 class="display-6 fw-bold mb-3">Ready to Scale Your Educational Institute?</h2>
+    <p class="lead text-white-50 max-w-700 mx-auto mb-4">
+      Join hundreds of instructors, coaching academies, and thousands of students already learning on EduSphere LMS Pro.
+    </p>
+    <a href="{% url 'register' %}" class="btn btn-warning btn-lg px-5 text-dark fw-bold shadow">
+      Create Free Account Today
+    </a>
+  </div>
+</section>
+{% endblock %}

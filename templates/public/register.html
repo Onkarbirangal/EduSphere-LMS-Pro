@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+
+{% block title %}Create Account - EduSphere LMS Pro{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-7 col-lg-6">
+      <div class="card shadow-lg border-0 overflow-hidden" style="border-radius: 16px;">
+        <div class="bg-primary text-white p-4 text-center">
+          <i class="bi bi-person-plus-fill display-4 mb-2"></i>
+          <h4 class="fw-bold mb-1">Create Your Account</h4>
+          <p class="small text-white-50 mb-0">Join EduSphere LMS Pro Global Learning Community</p>
+        </div>
+        <div class="card-body p-4 p-md-5">
+          <form method="POST" action="{% url 'register' %}">
+            {% csrf_token %}
+            
+            <div class="row g-3 mb-3">
+              <div class="col-sm-6">
+                <label class="form-label fw-semibold small text-muted">First Name</label>
+                <input type="text" name="first_name" class="form-control" placeholder="John" required>
+              </div>
+              <div class="col-sm-6">
+                <label class="form-label fw-semibold small text-muted">Last Name</label>
+                <input type="text" name="last_name" class="form-control" placeholder="Doe" required>
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label fw-semibold small text-muted">Username</label>
+              <div class="input-group">
+                <span class="input-group-text">@</span>
+                <input type="text" name="username" class="form-control" placeholder="choose_username" required>
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label fw-semibold small text-muted">Email Address</label>
+              <input type="email" name="email" class="form-control" placeholder="john@example.com" required>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label fw-semibold small text-muted">Phone Number</label>
+              <input type="tel" name="phone" class="form-control" placeholder="+91 9876543210">
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label fw-semibold small text-muted">Role</label>
+              <select name="role" class="form-select">
+                <option value="STUDENT" selected>Student</option>
+                <option value="TEACHER">Teacher / Lecturer</option>
+              </select>
+            </div>
+
+            <div class="row g-3 mb-4">
+              <div class="col-sm-6">
+                <label class="form-label fw-semibold small text-muted">Password</label>
+                <input type="password" name="password" class="form-control" placeholder="Minimum 6 chars" required minlength="6">
+              </div>
+              <div class="col-sm-6">
+                <label class="form-label fw-semibold small text-muted">Confirm Password</label>
+                <input type="password" name="confirm_password" class="form-control" placeholder="Re-enter password" required minlength="6">
+              </div>
+            </div>
+
+            <div class="d-grid mb-3">
+              <button type="submit" class="btn btn-primary btn-lg shadow-sm">
+                <i class="bi bi-person-check-fill me-2"></i> Register Free Account
+              </button>
+            </div>
+          </form>
+
+          <div class="text-center mt-3 text-muted small">
+            Already have an account? <a href="{% url 'login' %}" class="fw-bold text-primary">Sign In</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

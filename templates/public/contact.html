@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+
+{% block title %}Contact & Request Demo - {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="container py-5" style="max-width: 780px;">
+  <div class="card p-4 p-md-5 shadow-sm">
+    <h2 class="fw-bold mb-2">Contact Us &amp; Schedule a Live Platform Demo</h2>
+    <p class="text-muted mb-4">Speak with our architecture team about deploying {{ SITE_NAME }} for your school, college, university, or coaching institute.</p>
+    <form method="POST" class="row g-3" data-validate="true">
+      {% csrf_token %}
+      <div class="col-md-6"><label class="form-label small fw-semibold">Full Name *</label><input type="text" name="full_name" class="form-control" required></div>
+      <div class="col-md-6"><label class="form-label small fw-semibold">Work Email *</label><input type="email" name="email" class="form-control" required></div>
+      <div class="col-md-6"><label class="form-label small fw-semibold">Phone Number *</label><input type="text" name="phone" class="form-control" required></div>
+      <div class="col-md-6"><label class="form-label small fw-semibold">Institute / Organization</label><input type="text" name="organization_name" class="form-control" placeholder="e.g. Horizon College"></div>
+      <div class="col-md-6">
+        <label class="form-label small fw-semibold">Request Type</label>
+        <select name="request_type" class="form-select">
+          <option value="DEMO">Schedule Live Demo</option>
+          <option value="CONTACT">General Enterprise Inquiry</option>
+        </select>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label small fw-semibold">Estimated Students</label>
+        <select name="student_volume" class="form-select">
+          <option value="1-100">1 - 100 Students</option>
+          <option value="100-500" selected>100 - 500 Students</option>
+          <option value="500-2500">500 - 2,500 Students</option>
+          <option value="2500+">2,500+ University Scale</option>
+        </select>
+      </div>
+      <div class="col-12"><label class="form-label small fw-semibold">Requirements / Questions</label><textarea name="message" class="form-control" rows="3"></textarea></div>
+      <div class="col-12"><button type="submit" class="btn btn-primary px-4">Submit Demo / Contact Request</button></div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,226 @@
+<!-- EduSphere Native In-App Branded Video.js + HLS.js Player (No External Video Redirects / No YouTube) -->
+<link href="https://vjs.zencdn.net/8.16.1/video-js.css" rel="stylesheet" />
+<style>
+  .edusphere-player-shell { position: relative; background: #070b14; border-radius: 12px; overflow: hidden; }
+  .edusphere-player-shell.theatre-active { position: fixed; inset: 0; z-index: 1060; border-radius: 0; display: flex; flex-direction: column; justify-content: center; background: #000; }
+  .edusphere-watermark { position: absolute; top: 14px; right: 18px; z-index: 15; font-size: 0.72rem; color: rgba(255,255,255,0.42); pointer-events: none; user-select: none; background: rgba(0,0,0,0.35); padding: 2px 8px; border-radius: 6px; }
+  .edusphere-toolbar { background: #0f172a; color: #e2e8f0; padding: 0.55rem 0.9rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; font-size: 0.82rem; }
+  .checkpoint-overlay { position: absolute; inset: 0; z-index: 30; background: rgba(15,23,42,0.92); display: none; align-items: center; justify-content: center; padding: 1.5rem; }
+</style>
+
+<div id="eduPlayerShell" class="edusphere-player-shell shadow-lg">
+  {% if enable_watermark %}
+    <div class="edusphere-watermark">{{ user.username }} &bull; {{ user.email|default:"EduSphere" }}</div>
+  {% endif %}
+
+  <!-- Interactive Video Checkpoint Question Overlay -->
+  <div id="checkpointOverlay" class="checkpoint-overlay">
+    <div class="card shadow-lg text-dark p-4" style="max-width: 480px; width: 100%;">
+      <span class="badge bg-primary align-self-start mb-2">Interactive Knowledge Check</span>
+      <h6 id="cpQuestionText" class="fw-bold mb-3"></h6>
+      <div id="cpOptions" class="d-grid gap-2 mb-3"></div>
+      <div id="cpFeedback" class="small fw-semibold mb-2"></div>
+      <button id="cpContinueBtn" class="btn btn-success btn-sm" style="display:none;">Resume Lecture</button>
+    </div>
+  </div>
+
+  <div class="ratio ratio-16x9">
+    <video id="eduVideoPlayer" class="video-js vjs-big-play-centered vjs-fluid" controls preload="metadata" poster="{{ poster_url|default:'/static/images/course-default.jpg' }}">
+      {% if hls_url %}
+        <source src="{{ hls_url }}" type="application/x-mpegURL" />
+      {% elif mp4_url %}
+        <source src="{{ mp4_url }}" type="video/mp4" />
+      {% endif %}
+      {% for sub in subtitles %}
+        <track kind="captions" src="{% url 'subtitle_vtt' asset_id sub.language_code %}" srclang="{{ sub.language_code }}" label="{{ sub.label }}" {% if forloop.first %}default{% endif %} />
+      {% endfor %}
+    </video>
+  </div>
+
+  <!-- Branded Toolbar: Speed, Quality, Theatre, Mini-Player, Bookmark, Note -->
+  <div class="edusphere-toolbar">
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <label class="small text-white-50 mb-0">Speed:</label>
+      <select id="eduSpeedSel" class="form-select form-select-sm bg-dark text-white border-secondary" style="width: auto;">
+        <option value="0.5">0.5x</option>
+        <option value="0.75">0.75x</option>
+        <option value="1" selected>1x</option>
+        <option value="1.25">1.25x</option>
+        <option value="1.5">1.5x</option>
+        <option value="1.75">1.75x</option>
+        <option value="2">2x</option>
+      </select>
+
+      <label class="small text-white-50 mb-0 ms-1">Quality:</label>
+      <select id="eduQualitySel" class="form-select form-select-sm bg-dark text-white border-secondary" style="width: auto;">
+        <option value="Auto" selected>Auto</option>
+        <option value="1080p">1080p HD</option>
+        <option value="720p">720p</option>
+        <option value="480p">480p</option>
+        <option value="360p">360p</option>
+        <option value="240p">240p</option>
+      </select>
+    </div>
+
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <button type="button" id="eduSkipBackBtn" class="btn btn-sm btn-outline-light" title="Back 10s (J)"><i class="bi bi-skip-backward-fill"></i> 10s</button>
+      <button type="button" id="eduSkipFwdBtn" class="btn btn-sm btn-outline-light" title="Forward 10s (L)">10s <i class="bi bi-skip-forward-fill"></i></button>
+      <button type="button" id="eduBookmarkBtn" class="btn btn-sm btn-outline-warning"><i class="bi bi-bookmark-plus me-1"></i> Bookmark</button>
+      <button type="button" id="eduPipBtn" class="btn btn-sm btn-outline-light" title="Picture-in-Picture"><i class="bi bi-pip"></i></button>
+      <button type="button" id="eduTheatreBtn" class="btn btn-sm btn-outline-info" title="Theatre Mode"><i class="bi bi-arrows-fullscreen"></i> Theatre</button>
+    </div>
+  </div>
+</div>
+
+<!-- Chapters Bar -->
+{% if chapters %}
+<div class="d-flex flex-wrap gap-2 mt-2">
+  {% for ch in chapters %}
+    <button type="button" class="btn btn-sm btn-outline-primary edu-chapter-btn" data-ts="{{ ch.start_seconds }}">
+      <i class="bi bi-play-fill"></i> {{ ch.title }} ({{ ch.start_seconds }}s)
+    </button>
+  {% endfor %}
+</div>
+{% endif %}
+
+<script src="https://vjs.zencdn.net/8.16.1/video.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const videoEl = document.getElementById('eduVideoPlayer');
+  if (!videoEl || typeof videojs === 'undefined') return;
+
+  const player = videojs('eduVideoPlayer', {
+    playbackRates: [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2],
+    fluid: true
+  });
+
+  const assetId = {{ asset_id|default:0 }};
+  const startAt = {{ start_at|default:0 }};
+  const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value || '{{ csrf_token }}';
+  let lastHeartbeat = Date.now();
+  let triggeredCheckpoints = new Set();
+  let checkpoints = [];
+  try { checkpoints = JSON.parse('{{ checkpoints_json|default:"[]"|escapejs }}'); } catch (e) {}
+
+  player.on('loadedmetadata', () => {
+    if (startAt > 0) player.currentTime(startAt);
+  });
+
+  // Speed selector
+  document.getElementById('eduSpeedSel')?.addEventListener('change', (e) => {
+    player.playbackRate(parseFloat(e.target.value));
+  });
+
+  // Theatre & PiP
+  document.getElementById('eduTheatreBtn')?.addEventListener('click', () => {
+    document.getElementById('eduPlayerShell')?.classList.toggle('theatre-active');
+  });
+  document.getElementById('eduPipBtn')?.addEventListener('click', async () => {
+    const raw = player.el().querySelector('video');
+    if (raw && document.pictureInPictureEnabled) {
+      if (document.pictureInPictureElement) await document.exitPictureInPicture();
+      else await raw.requestPictureInPicture();
+    }
+  });
+
+  // Chapters
+  document.querySelectorAll('.edu-chapter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      player.currentTime(parseInt(btn.dataset.ts || '0', 10));
+      player.play();
+    });
+  });
+
+  // Keyboard shortcuts (Space/K toggle, J/ArrowLeft -10s, L/ArrowRight +10s, F fullscreen, M mute)
+  document.addEventListener('keydown', (e) => {
+    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+    if (e.code === 'Space' || e.key.toLowerCase() === 'k') { e.preventDefault(); player.paused() ? player.play() : player.pause(); }
+    else if (e.key.toLowerCase() === 'j' || e.code === 'ArrowLeft') { player.currentTime(Math.max(0, player.currentTime() - 10)); }
+    else if (e.key.toLowerCase() === 'l' || e.code === 'ArrowRight') { player.currentTime(player.currentTime() + 10); }
+    else if (e.key.toLowerCase() === 'm') { player.muted(!player.muted()); }
+    else if (e.key.toLowerCase() === 'f') { player.isFullscreen() ? player.exitFullscreen() : player.requestFullscreen(); }
+  });
+
+  // Server Telemetry Heartbeat & Interactive Checkpoints
+  function sendProgress(evType) {
+    if (!assetId) return;
+    const now = Date.now();
+    const delta = Math.max(1, Math.min(30, Math.round((now - lastHeartbeat) / 1000)));
+    lastHeartbeat = now;
+    fetch('/api/v1/streaming/progress/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+      body: JSON.stringify({
+        video_id: assetId,
+        position_seconds: Math.round(player.currentTime()),
+        delta_seconds: delta,
+        event_type: evType,
+        quality: document.getElementById('eduQualitySel')?.value || 'Auto'
+      })
+    }).catch(() => {});
+  }
+
+  player.on('timeupdate', () => {
+    const cur = Math.floor(player.currentTime());
+    if (Date.now() - lastHeartbeat > 12000 && !player.paused()) sendProgress('HEARTBEAT');
+    checkpoints.forEach(cp => {
+      if (!triggeredCheckpoints.has(cp.id) && cur >= cp.ts && cur <= cp.ts + 3) {
+        triggeredCheckpoints.add(cp.id);
+        player.pause();
+        const ov = document.getElementById('checkpointOverlay');
+        document.getElementById('cpQuestionText').textContent = cp.q;
+        const optsDiv = document.getElementById('cpOptions');
+        const fbDiv = document.getElementById('cpFeedback');
+        const contBtn = document.getElementById('cpContinueBtn');
+        optsDiv.innerHTML = ''; fbDiv.textContent = ''; contBtn.style.display = 'none';
+        (cp.opts || []).forEach(o => {
+          const b = document.createElement('button');
+          b.className = 'btn btn-outline-primary btn-sm text-start';
+          b.textContent = o.text;
+          b.onclick = () => {
+            fbDiv.className = o.is_correct ? 'small fw-bold text-success mb-2' : 'small fw-bold text-danger mb-2';
+            fbDiv.textContent = o.is_correct ? ('Correct! ' + cp.exp) : ('Review: ' + cp.exp);
+            contBtn.style.display = 'inline-block';
+          };
+          optsDiv.appendChild(b);
+        });
+        contBtn.onclick = () => { ov.style.display = 'none'; player.play(); };
+        ov.style.display = 'flex';
+      }
+    });
+  });
+
+  player.on('ended', () => sendProgress('ENDED'));
+
+  // Quick Bookmark Button
+  document.getElementById('eduBookmarkBtn')?.addEventListener('click', () => {
+    if (!assetId) return;
+    const ts = Math.round(player.currentTime());
+    fetch('/api/v1/streaming/note/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+      body: JSON.stringify({ video_id: assetId, timestamp_seconds: ts, content: `Bookmarked at ${ts}s`, is_bookmark: true })
+    }).then(() => alert(`Bookmarked lecture at ${ts}s!`)).catch(() => {});
+  });
+
+  window.eduSeekTo = (sec) => { player.currentTime(sec); player.play(); };
+  window.eduCurrentTime = () => Math.round(player.currentTime());
+
+  document.getElementById('eduSkipBackBtn')?.addEventListener('click', () => {
+    player.currentTime(Math.max(0, player.currentTime() - 10));
+  });
+  document.getElementById('eduSkipFwdBtn')?.addEventListener('click', () => {
+    player.currentTime(player.currentTime() + 10);
+  });
+
+  // Keyboard Shortcuts (ignore when typing in inputs/textareas)
+  document.addEventListener('keydown', (e) => {
+    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+    if (e.code === 'Space') { e.preventDefault(); player.paused() ? player.play() : player.pause(); }
+    else if (e.key === 'j' || e.key === 'J' || e.code === 'ArrowLeft') { player.currentTime(Math.max(0, player.currentTime() - 10)); }
+    else if (e.key === 'l' || e.key === 'L' || e.code === 'ArrowRight') { player.currentTime(player.currentTime() + 10); }
+    else if (e.key === 'm' || e.key === 'M') { player.muted(!player.muted()); }
+    else if (e.key === 'f' || e.key === 'F') { player.isFullscreen() ? player.exitFullscreen() : player.requestFullscreen(); }
+  });
+});
+</script>

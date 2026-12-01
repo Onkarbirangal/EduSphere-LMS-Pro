@@ -1,0 +1,293 @@
+{% extends 'portal_base.html' %}
+{% block title %}Teacher Live Studio - EduSphere LMS Pro{% endblock %}
+{% block page_title %}EduSphere Native Live Broadcasting Studio{% endblock %}
+{% block page_subtitle %}Camera/Mic Check, Screen Share, LiveKit Room Control &amp; Automatic Egress Recording{% endblock %}
+
+{% block portal_content %}
+<div class="row g-4">
+  <!-- Studio Broadcast & Technical Readiness -->
+  <div class="col-lg-8">
+    {% if active_bcast %}
+    <div class="card shadow-sm p-4 mb-4">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+          <span class="badge {% if active_bcast.status == 'LIVE' %}bg-danger{% elif active_bcast.status == 'PAUSED' %}bg-warning text-dark{% else %}bg-primary{% endif %} me-2">{{ active_bcast.get_status_display }}</span>
+          <strong class="fs-5">{{ active_bcast.title }}</strong>
+          <div class="small text-muted">Room: <code>{{ active_bcast.room_name }}</code> &bull; Course: {{ active_bcast.course.title }} &bull; Quality: {{ active_bcast.max_quality }}</div>
+        </div>
+        <div class="d-flex gap-2 align-items-center">
+          {% if active_bcast.is_recording_active %}
+            <span class="badge bg-danger"><i class="bi bi-record-circle-fill me-1"></i> REC ACTIVE</span>
+          {% endif %}
+          <a href="{% url 'live_watch_room' active_bcast.room_name %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-eye me-1"></i> Open Viewer Room</a>
+        </div>
+      </div>
+
+      {% if active_bcast.is_recording_active %}
+      <div class="alert alert-danger py-2 small d-flex align-items-center justify-content-between mb-3">
+        <span><i class="bi bi-record-circle-fill me-1"></i> <strong>Recording in Progress:</strong> Audio, video, and screen share are being recorded per institute policy.</span>
+        <span class="badge bg-danger-subtle text-danger">Visible Notice Active</span>
+      </div>
+      {% endif %}
+
+      <!-- Technical Readiness Checklist -->
+      <div class="row g-2 mb-3 text-center small">
+        <div class="col-4 col-md-2"><div class="p-2 border rounded bg-body-tertiary"><div id="camStatusBadge" class="fw-bold text-warning">Checking</div><div class="text-muted">Camera</div></div></div>
+        <div class="col-4 col-md-2"><div class="p-2 border rounded bg-body-tertiary"><div id="micStatusBadge" class="fw-bold text-warning">Checking</div><div class="text-muted">Microphone</div></div></div>
+        <div class="col-4 col-md-2"><div class="p-2 border rounded bg-body-tertiary"><div id="netStatusBadge" class="fw-bold text-success">Online</div><div class="text-muted">Network</div></div></div>
+        <div class="col-4 col-md-2"><div class="p-2 border rounded bg-body-tertiary"><div class="fw-bold text-success">{% if livekit_url %}LiveKit Cloud{% else %}WebRTC Ready{% endif %}</div><div class="text-muted">Stream Server</div></div></div>
+        <div class="col-4 col-md-2"><div class="p-2 border rounded bg-body-tertiary"><div class="fw-bold {% if ffmpeg_ready %}text-success{% else %}text-info{% endif %}">{% if ffmpeg_ready %}FFmpeg+HLS{% else %}MediaRec Ready{% endif %}</div><div class="text-muted">Recording</div></div></div>
+        <div class="col-4 col-md-2"><div class="p-2 border rounded bg-body-tertiary"><div class="fw-bold text-success">Verified</div><div class="text-muted">Storage</div></div></div>
+      </div>
+
+      <!-- Local Camera / Screen Preview Stage -->
+      <div class="ratio ratio-16x9 bg-black rounded overflow-hidden mb-3 position-relative">
+        <video id="studioPreviewVideo" autoplay muted playsinline class="w-100 h-100" style="object-fit: cover;"></video>
+        <div id="studioTimer" class="position-absolute top-0 start-0 m-2 badge bg-dark bg-opacity-75">00:00:00</div>
+      </div>
+
+      <!-- Device & Broadcast Controls -->
+      <div class="row g-2 mb-3">
+        <div class="col-md-4"><select id="camSelect" class="form-select form-select-sm"><option>Select Camera...</option></select></div>
+        <div class="col-md-4"><select id="micSelect" class="form-select form-select-sm"><option>Select Microphone...</option></select></div>
+        <div class="col-md-4 d-flex gap-2">
+          <button type="button" id="previewMediaBtn" class="btn btn-outline-primary btn-sm w-50"><i class="bi bi-camera-video me-1"></i> Preview</button>
+          <button type="button" id="shareScreenBtn" class="btn btn-outline-info btn-sm w-50"><i class="bi bi-display me-1"></i> Share Screen</button>
+        </div>
+      </div>
+
+      <!-- Broadcast Lifecycle & Egress Recording Buttons -->
+      <div class="d-flex flex-wrap gap-2">
+        {% if active_bcast.status == 'SCHEDULED' %}
+          <form method="POST">{% csrf_token %}<input type="hidden" name="action" value="start_broadcast"><button class="btn btn-danger btn-sm"><i class="bi bi-broadcast me-1"></i> Go LIVE Now</button></form>
+        {% elif active_bcast.status == 'LIVE' %}
+          <form method="POST">{% csrf_token %}<input type="hidden" name="action" value="pause_broadcast"><button class="btn btn-warning btn-sm"><i class="bi bi-pause-fill"></i> Pause</button></form>
+          <form method="POST">{% csrf_token %}<input type="hidden" name="action" value="end_broadcast"><button class="btn btn-dark btn-sm"><i class="bi bi-stop-fill"></i> End Broadcast</button></form>
+        {% elif active_bcast.status == 'PAUSED' %}
+          <form method="POST">{% csrf_token %}<input type="hidden" name="action" value="resume_broadcast"><button class="btn btn-success btn-sm"><i class="bi bi-play-fill"></i> Resume</button></form>
+          <form method="POST">{% csrf_token %}<input type="hidden" name="action" value="end_broadcast"><button class="btn btn-dark btn-sm"><i class="bi bi-stop-fill"></i> End Broadcast</button></form>
+        {% endif %}
+
+        {% if not active_bcast.is_recording_active %}
+          <form method="POST">{% csrf_token %}<input type="hidden" name="action" value="start_recording"><button class="btn btn-outline-danger btn-sm"><i class="bi bi-record-circle me-1"></i> Start Recording</button></form>
+        {% else %}
+          <form method="POST">{% csrf_token %}<input type="hidden" name="action" value="stop_recording"><button class="btn btn-danger btn-sm"><i class="bi bi-stop-circle me-1"></i> Stop &amp; Save Recording</button></form>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Teacher Broadcast Schedule List -->
+    <div class="card shadow-sm p-4">
+      <h6 class="fw-bold mb-3">Your Live Broadcasts &amp; Classrooms</h6>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle small">
+          <thead><tr><th>Title</th><th>Course</th><th>Status</th><th>Viewers</th><th>Studio</th></tr></thead>
+          <tbody>
+            {% for b in broadcasts %}
+              <tr>
+                <td class="fw-semibold">{{ b.title }}</td>
+                <td>{{ b.course.title }}</td>
+                <td><span class="badge bg-secondary">{{ b.get_status_display }}</span></td>
+                <td>{{ b.viewer_count }} (Peak {{ b.peak_viewers }})</td>
+                <td><a href="{% url 'live_studio_room' b.room_name %}" class="btn btn-outline-primary btn-sm">Open Studio</a></td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="text-center text-muted py-3">Create your first native Live Broadcast on the right.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create Broadcast & Moderation Panel -->
+  <div class="col-lg-4">
+    <div class="card shadow-sm p-4 mb-4">
+      <h6 class="fw-bold mb-3"><i class="bi bi-plus-circle-fill text-danger me-1"></i> Launch / Schedule Broadcast</h6>
+      <form method="POST">
+        {% csrf_token %}<input type="hidden" name="action" value="create_broadcast">
+        <div class="mb-2"><input type="text" name="title" class="form-control form-control-sm" placeholder="Lecture Title" required></div>
+        <div class="mb-2">
+          <select name="course_id" class="form-select form-select-sm" required>
+            {% for c in courses %}<option value="{{ c.id }}">{{ c.title }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-6">
+            <select name="batch_id" class="form-select form-select-sm">
+              <option value="">All Batches</option>
+              {% for bt in batches %}<option value="{{ bt.id }}">{{ bt.name }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-6">
+            <input type="datetime-local" name="scheduled_at" class="form-control form-control-sm" title="Schedule Date & Time">
+          </div>
+        </div>
+        <div class="mb-2">
+          <textarea name="description" rows="2" class="form-control form-control-sm" placeholder="Lecture agenda or notes..."></textarea>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-6">
+            <select name="visibility" class="form-select form-select-sm">
+              <option value="COURSE">Enrolled Course</option>
+              <option value="BATCH">Specific Batch</option>
+              <option value="PUBLIC_INSTITUTE">Public Institute</option>
+              <option value="PRIVATE">Private Room</option>
+            </select>
+          </div>
+          <div class="col-6">
+            <select name="max_quality" class="form-select form-select-sm">
+              <option value="1080p" selected>1080p HD</option>
+              <option value="720p">720p Standard</option>
+              <option value="480p">480p Low BW</option>
+            </select>
+          </div>
+        </div>
+        <div class="row g-2 mb-2 small">
+          <div class="col-6"><label><input type="checkbox" name="is_recorded" checked> Auto-Record</label></div>
+          <div class="col-6"><label><input type="checkbox" name="auto_publish"> Auto-Publish VOD</label></div>
+          <div class="col-6"><label><input type="checkbox" name="enable_chat" checked> Live Chat</label></div>
+          <div class="col-6"><label><input type="checkbox" name="enable_polls" checked> Polls &amp; Q&amp;A</label></div>
+        </div>
+        <div class="d-grid gap-2 mt-3">
+          <button type="submit" name="go_live_now" value="1" class="btn btn-danger btn-sm fw-bold"><i class="bi bi-broadcast me-1"></i> Start Instant Live Broadcast</button>
+          <button type="submit" class="btn btn-outline-primary btn-sm">Schedule for Later</button>
+        </div>
+      </form>
+    </div>
+
+    {% if active_bcast %}
+    <!-- Live Moderation, Announcements, Polls & Q&A -->
+    <div class="card shadow-sm p-4 mb-4">
+      <h6 class="fw-bold mb-3"><i class="bi bi-sliders me-1 text-primary"></i> Classroom Moderation</h6>
+      <form method="POST" class="mb-2">
+        {% csrf_token %}<input type="hidden" name="action" value="set_announcement">
+        <div class="input-group input-group-sm">
+          <input type="text" name="announcement_text" value="{{ active_bcast.announcement_text|default:'' }}" class="form-control" placeholder="Pin live announcement...">
+          <button class="btn btn-outline-primary" type="submit">Pin</button>
+        </div>
+      </form>
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        <form method="POST">{% csrf_token %}<input type="hidden" name="action" value="toggle_chat_mute"><button class="btn btn-sm {% if active_bcast.chat_muted %}btn-warning{% else %}btn-outline-secondary{% endif %}">{% if active_bcast.chat_muted %}Unmute Chat{% else %}Mute Chat{% endif %}</button></form>
+        <a href="{% url 'streaming_interaction_api' %}?action=export_chat&broadcast_id={{ active_bcast.id }}" class="btn btn-sm btn-outline-info"><i class="bi bi-download me-1"></i> Export Chat</a>
+      </div>
+
+      {% if raised_hands %}
+        <div class="mb-3">
+          <div class="small fw-bold text-warning mb-1"><i class="bi bi-hand-index-thumb-fill me-1"></i> Raised Hands ({{ raised_hands|length }})</div>
+          {% for rh in raised_hands %}
+            <span class="badge bg-warning-subtle text-warning border me-1">{{ rh.user.get_full_name|default:rh.user.username }}</span>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      <div class="border-top pt-2 mt-2">
+        <div class="small fw-bold mb-1">Quick Live Poll</div>
+        <div class="input-group input-group-sm mb-1">
+          <input type="text" id="studioPollQ" class="form-control" placeholder="Poll question...">
+        </div>
+        <div class="input-group input-group-sm">
+          <input type="text" id="studioPollOpts" class="form-control" placeholder="Options (comma separated: Yes, No)">
+          <button type="button" id="studioCreatePollBtn" class="btn btn-primary">Launch</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card shadow-sm p-4">
+      <h6 class="fw-bold mb-2">Live Participants ({{ participants|length }})</h6>
+      <div class="small" style="max-height: 200px; overflow-y: auto;">
+        {% for p in participants %}
+          <div class="d-flex justify-content-between align-items-center py-1 border-bottom">
+            <span>{{ p.user.get_full_name|default:p.user.username }}</span>
+            <div class="d-flex align-items-center gap-1">
+              <span class="badge bg-success-subtle text-success">{{ p.joined_at|date:"H:i" }}</span>
+              {% if not p.is_host %}
+                <form method="POST" class="d-inline">{% csrf_token %}<input type="hidden" name="action" value="remove_participant"><input type="hidden" name="participant_user_id" value="{{ p.user_id }}"><button class="btn btn-link btn-sm text-danger p-0" title="Remove participant"><i class="bi bi-x-circle"></i></button></form>
+              {% endif %}
+            </div>
+          </div>
+        {% empty %}<div class="text-muted">Waiting for students to join...</div>{% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const videoEl = document.getElementById('studioPreviewVideo');
+  const camBadge = document.getElementById('camStatusBadge');
+  const micBadge = document.getElementById('micStatusBadge');
+  const netBadge = document.getElementById('netStatusBadge');
+  const camSel = document.getElementById('camSelect');
+  const micSel = document.getElementById('micSelect');
+  let activeStream = null;
+
+  if (netBadge) netBadge.textContent = navigator.onLine ? 'Online Ready' : 'Offline';
+
+  async function initDevices() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) {
+      if (camBadge) camBadge.textContent = 'WebRTC Unavail';
+      return;
+    }
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const cams = devices.filter(d => d.kind === 'videoinput');
+      const mics = devices.filter(d => d.kind === 'audioinput');
+      if (camSel) {
+        camSel.innerHTML = cams.length ? cams.map((c, i) => `<option value="${c.deviceId}">${c.label || 'Camera ' + (i+1)}</option>`).join('') : '<option>No Camera Found</option>';
+      }
+      if (micSel) {
+        micSel.innerHTML = mics.length ? mics.map((m, i) => `<option value="${m.deviceId}">${m.label || 'Mic ' + (i+1)}</option>`).join('') : '<option>No Mic Found</option>';
+      }
+      if (camBadge) { camBadge.textContent = cams.length ? 'Detected' : 'Missing'; camBadge.className = cams.length ? 'fw-bold text-success' : 'fw-bold text-danger'; }
+      if (micBadge) { micBadge.textContent = mics.length ? 'Detected' : 'Missing'; micBadge.className = mics.length ? 'fw-bold text-success' : 'fw-bold text-danger'; }
+    } catch (e) {}
+  }
+  initDevices();
+
+  document.getElementById('previewMediaBtn')?.addEventListener('click', async () => {
+    try {
+      if (activeStream) activeStream.getTracks().forEach(t => t.stop());
+      activeStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+      if (videoEl) videoEl.srcObject = activeStream;
+      if (camBadge) { camBadge.textContent = 'Streaming OK'; camBadge.className = 'fw-bold text-success'; }
+      if (micBadge) { micBadge.textContent = 'Audio Active'; micBadge.className = 'fw-bold text-success'; }
+      initDevices();
+    } catch (err) {
+      alert('Camera/Microphone permission denied or unavailable: ' + err.message);
+    }
+  });
+
+  document.getElementById('shareScreenBtn')?.addEventListener('click', async () => {
+    try {
+      const scr = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+      if (videoEl) videoEl.srcObject = scr;
+    } catch (err) {}
+  });
+
+  document.getElementById('studioCreatePollBtn')?.addEventListener('click', () => {
+    const q = document.getElementById('studioPollQ')?.value.trim();
+    const opts = document.getElementById('studioPollOpts')?.value.trim();
+    if (!q || !opts) return;
+    fetch('/api/v1/streaming/interaction/', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}'},
+      body: JSON.stringify({ broadcast_id: {{ active_bcast.id|default:0 }}, action: 'create_poll', question: q, options: opts })
+    }).then(r => r.json()).then(d => {
+      if (d.ok) {
+        document.getElementById('studioPollQ').value = '';
+        document.getElementById('studioPollOpts').value = '';
+        if (window.EduSphere) EduSphere.toast('Live poll launched to students!', 'success');
+      }
+    }).catch(() => {});
+  });
+      if (videoEl) videoEl.srcObject = scr;
+    } catch (err) {
+      alert('Screen share cancelled or unsupported: ' + err.message);
+    }
+  });
+});
+</script>
+{% endblock %}

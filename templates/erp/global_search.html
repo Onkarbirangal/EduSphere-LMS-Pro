@@ -1,0 +1,48 @@
+{% extends 'portal_base.html' %}
+{% block title %}Global Search - EduSphere LMS Pro{% endblock %}
+{% block page_title %}Global Campus & Learning Search{% endblock %}
+{% block page_subtitle %}Unified Tenant-Scoped Search across Courses, Books, Campus Events, Jobs & Users{% endblock %}
+
+{% block portal_content %}
+<div class="card shadow-sm p-4 mb-4">
+  <form method="GET" action="{% url 'global_search' %}" class="input-group">
+    <input type="text" name="q" value="{{ query }}" class="form-control" placeholder="Search courses, books, events, skills, or students...">
+    <button class="btn btn-primary px-4" type="submit"><i class="bi bi-search me-1"></i> Search</button>
+  </form>
+</div>
+
+<div class="row g-4">
+  <div class="col-md-6">
+    <div class="card shadow-sm p-4 h-100">
+      <h6 class="fw-bold mb-3"><i class="bi bi-journal-bookmark text-primary me-1"></i> Courses ({{ courses|length }})</h6>
+      {% for c in courses %}
+        <div class="border-bottom py-2"><a href="{% url 'course_detail' c.slug %}" class="fw-semibold text-decoration-none">{{ c.title }}</a> <span class="badge bg-light text-dark border">{{ c.get_delivery_mode_display }}</span></div>
+      {% empty %}<div class="text-muted small">No matching courses.</div>{% endfor %}
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card shadow-sm p-4 h-100">
+      <h6 class="fw-bold mb-3"><i class="bi bi-book text-success me-1"></i> Library Books ({{ books|length }})</h6>
+      {% for b in books %}
+        <div class="border-bottom py-2"><strong>{{ b.title }}</strong> <span class="text-muted small">by {{ b.author }} (₹{{ b.price }})</span></div>
+      {% empty %}<div class="text-muted small">No matching books.</div>{% endfor %}
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card shadow-sm p-4 h-100">
+      <h6 class="fw-bold mb-3"><i class="bi bi-calendar-event text-warning me-1"></i> Events &amp; Workshops ({{ events|length }})</h6>
+      {% for e in events %}
+        <div class="border-bottom py-2"><strong>{{ e.title }}</strong> &bull; <span class="small text-muted">{{ e.start_datetime|date:"d M Y" }}</span></div>
+      {% empty %}<div class="text-muted small">No matching events.</div>{% endfor %}
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card shadow-sm p-4 h-100">
+      <h6 class="fw-bold mb-3"><i class="bi bi-briefcase text-info me-1"></i> Jobs &amp; Internships ({{ jobs|length }})</h6>
+      {% for j in jobs %}
+        <div class="border-bottom py-2"><strong>{{ j.title }}</strong> <span class="small text-muted">{{ j.company.name }} ({{ j.package_ctc }})</span></div>
+      {% empty %}<div class="text-muted small">No matching job listings.</div>{% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

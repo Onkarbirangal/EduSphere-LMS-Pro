@@ -1,0 +1,106 @@
+{% extends 'portal_base.html' %}
+
+{% block title %}{{ ui_labels.ptm|default:'Parent-Teacher Meetings' }} - {{ SITE_NAME }}{% endblock %}
+{% block page_title %}{{ ui_labels.ptm|default:'Parent-Teacher Meetings' }}{% endblock %}
+{% block page_subtitle %}Teacher availability slots, parent booking, meeting notes &amp; follow-up tasks{% endblock %}
+
+{% block portal_content %}
+<div class="row g-4">
+  <div class="col-lg-5">
+    {% if is_teacher_or_admin %}
+    <div class="card p-3 p-md-4 shadow-sm mb-4">
+      <h6 class="fw-bold mb-3"><i class="bi bi-calendar-plus text-primary me-2" aria-hidden="true"></i> Publish PTM Availability Slot</h6>
+      <form method="POST" class="row g-2">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="create_slot">
+        {% if teachers %}
+        <div class="col-12">
+          <label class="form-label small fw-semibold">Teacher</label>
+          <select name="teacher_id" class="form-select">
+            {% for t in teachers %}
+              <option value="{{ t.id }}">{{ t.get_full_name|default:t.username }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        {% endif %}
+        <div class="col-12"><label class="form-label small fw-semibold">Date</label><input type="date" name="meeting_date" class="form-control" required></div>
+        <div class="col-6"><label class="form-label small fw-semibold">Start</label><input type="time" name="start_time" class="form-control" required></div>
+        <div class="col-6"><label class="form-label small fw-semibold">End</label><input type="time" name="end_time" class="form-control" required></div>
+        <div class="col-6">
+          <label class="form-label small fw-semibold">Mode</label>
+          <select name="mode" class="form-select">
+            <option value="NATIVE_LIVE">EduSphere Live Room</option>
+            <option value="IN_PERSON">In-Person Campus</option>
+          </select>
+        </div>
+        <div class="col-6"><label class="form-label small fw-semibold">Room / Location</label><input type="text" name="location_or_room" class="form-control" value="Faculty Room A"></div>
+        <div class="col-12 mt-2"><button type="submit" class="btn btn-primary w-100">Publish Slot</button></div>
+      </form>
+    </div>
+    {% endif %}
+
+    <div class="card p-3 p-md-4 shadow-sm">
+      <h6 class="fw-bold mb-3"><i class="bi bi-clock text-success me-2" aria-hidden="true"></i> Available Teacher Slots ({{ open_slots|length }})</h6>
+      <div class="d-flex flex-column gap-2">
+        {% for slot in open_slots %}
+          <form method="POST" class="p-3 border rounded bg-body-tertiary">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="book_slot">
+            <input type="hidden" name="slot_id" value="{{ slot.id }}">
+            <div class="fw-bold small">{{ slot.teacher.get_full_name|default:slot.teacher.username }}</div>
+            <div class="small text-muted mb-2">{{ slot.meeting_date }} &bull; {{ slot.start_time }}–{{ slot.end_time }} ({{ slot.mode }})</div>
+            {% if linked_students %}
+            <select name="student_id" class="form-select form-select-sm mb-2">
+              {% for s in linked_students %}
+                <option value="{{ s.id }}">{{ s.get_full_name|default:s.username }}</option>
+              {% endfor %}
+            </select>
+            {% endif %}
+            <input type="text" name="agenda" class="form-control form-control-sm mb-2" value="Academic Progress & Attendance Review">
+            <button type="submit" class="btn btn-sm btn-success w-100">Book Slot</button>
+          </form>
+        {% empty %}
+          <p class="small text-muted mb-0">No open teacher slots published yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card p-3 p-md-4 shadow-sm">
+      <h6 class="fw-bold mb-3"><i class="bi bi-journal-text text-primary me-2" aria-hidden="true"></i> Scheduled &amp; Completed PTMs</h6>
+      <div class="d-flex flex-column gap-3">
+        {% for ptm in meetings %}
+        <div class="p-3 border rounded">
+          <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+            <div>
+              <div class="fw-bold">{{ ptm.agenda }}</div>
+              <div class="small text-muted">Student: {{ ptm.student.get_full_name|default:ptm.student.username }} &bull; Teacher: {{ ptm.teacher.get_full_name|default:ptm.teacher.username }}</div>
+              <div class="small text-muted">{{ ptm.availability.meeting_date }} at {{ ptm.availability.start_time }}</div>
+            </div>
+            <span class="badge {% if ptm.status == 'COMPLETED' %}bg-success{% else %}bg-primary{% endif %}">{{ ptm.get_status_display }}</span>
+          </div>
+          {% if ptm.meeting_notes %}<p class="small mb-1"><strong>Notes:</strong> {{ ptm.meeting_notes }}</p>{% endif %}
+          {% if ptm.follow_up_task %}<p class="small mb-2 text-primary"><strong>Follow-up:</strong> {{ ptm.follow_up_task }}</p>{% endif %}
+          {% if is_teacher_or_admin %}
+          <form method="POST" class="row g-2 border-top pt-2 mt-2">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="update_notes">
+            <input type="hidden" name="ptm_id" value="{{ ptm.id }}">
+            <div class="col-md-4"><input type="text" name="follow_up_task" class="form-control form-control-sm" value="{{ ptm.follow_up_task|default:'' }}" placeholder="Follow-up action..."></div>
+            <div class="col-md-5"><input type="text" name="meeting_notes" class="form-control form-control-sm" value="{{ ptm.meeting_notes|default:'' }}" placeholder="Meeting notes..."></div>
+            <div class="col-md-3 d-flex gap-1">
+              <input type="hidden" name="status" value="COMPLETED">
+              <button type="submit" class="btn btn-sm btn-outline-primary w-100">Save Notes</button>
+            </div>
+          </form>
+          {% endif %}
+        </div>
+        {% empty %}
+        <p class="small text-muted mb-0">No PTMs booked yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

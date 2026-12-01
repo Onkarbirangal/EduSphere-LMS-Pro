@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+
+{% block title %}Verify Certificate - EduSphere LMS Pro{% endblock %}
+
+{% block content %}
+<div class="py-5 border-bottom text-center" style="background: linear-gradient(135deg, rgba(37, 99, 235, 0.08) 0%, rgba(255, 255, 255, 0) 100%);">
+  <div class="container max-w-700">
+    <i class="bi bi-patch-check-fill display-3 text-primary mb-2 d-inline-block"></i>
+    <h1 class="h2 fw-bold mb-2">Official Certificate Verification</h1>
+    <p class="text-muted">Enter the unique Certificate Number or Scan QR Code to authenticate tamper-proof credentials</p>
+
+    <!-- Search Form -->
+    <form method="GET" action="{% url 'verify_certificate' %}" class="mt-4">
+      <div class="input-group input-group-lg shadow-sm">
+        <input type="text" name="cert_id" class="form-control" placeholder="e.g. CERT-EDU-2026-XXXXXXXX or UUID" value="{{ query }}" required>
+        <button class="btn btn-primary px-4 fw-bold" type="submit">Verify Certificate</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="container py-5">
+  {% if searched %}
+    {% if certificate %}
+      <div class="card max-w-700 mx-auto border-success border-2 shadow-lg overflow-hidden" style="border-radius: 16px;">
+        <div class="bg-success text-white p-3 text-center d-flex align-items-center justify-content-center gap-2">
+          <i class="bi bi-shield-fill-check fs-4"></i>
+          <span class="fw-bold">AUTHENTIC & VERIFIED CREDENTIAL</span>
+        </div>
+        <div class="card-body p-4 p-md-5">
+          <div class="text-center mb-4">
+            <h6 class="text-uppercase tracking-wider text-muted small fw-bold">EduSphere Global Accreditation Registry</h6>
+            <h3 class="fw-extrabold text-primary mb-1">{{ certificate.title }}</h3>
+            <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-1">Certificate ID: {{ certificate.certificate_number }}</span>
+          </div>
+
+          <div class="bg-body-tertiary p-4 rounded-3 mb-4">
+            <div class="row g-3">
+              <div class="col-sm-6">
+                <div class="text-muted small">Student Name:</div>
+                <div class="fw-bold fs-5 text-main">{{ certificate.student.get_full_name|default:certificate.student.username }}</div>
+              </div>
+              <div class="col-sm-6">
+                <div class="text-muted small">Course / Subject:</div>
+                <div class="fw-bold fs-5 text-main">{{ certificate.course.title }}</div>
+              </div>
+              <div class="col-sm-6">
+                <div class="text-muted small">Issued Date:</div>
+                <div class="fw-semibold text-main">{{ certificate.issue_date|date:"F d, Y" }}</div>
+              </div>
+              <div class="col-sm-6">
+                <div class="text-muted small">Graduation Grade:</div>
+                <div class="fw-bold text-success">{{ certificate.grade }}</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="d-flex flex-wrap align-items-center justify-content-between pt-3 border-top gap-3">
+            <div class="text-muted small">
+              <div>Verification UUID:</div>
+              <code>{{ certificate.verification_uuid }}</code>
+            </div>
+            {% if certificate.pdf_file %}
+              <a href="{{ certificate.pdf_file.url }}" target="_blank" class="btn btn-outline-primary">
+                <i class="bi bi-download me-1"></i> Download PDF
+              </a>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    {% else %}
+      <div class="text-center py-5 max-w-700 mx-auto">
+        <div class="alert alert-danger shadow-sm p-4 rounded-3">
+          <i class="bi bi-exclamation-triangle-fill display-4 text-danger mb-3 d-block"></i>
+          <h4 class="fw-bold">Certificate Not Found or Invalid</h4>
+          <p class="mb-0 text-muted">No accredited certificate matching ID <strong>"{{ query }}"</strong> was found in our registry. Please verify the code or contact the institute.</p>
+        </div>
+      </div>
+    {% endif %}
+  {% endif %}
+</div>
+{% endblock %}

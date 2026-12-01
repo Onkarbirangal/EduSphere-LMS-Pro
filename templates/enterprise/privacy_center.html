@@ -1,0 +1,72 @@
+{% extends 'portal_base.html' %}
+
+{% block title %}Privacy, Consent & Active Sessions - EduSphere LMS Pro{% endblock %}
+{% block page_title %}Security, Privacy & Session Management{% endblock %}
+{% block page_subtitle %}Manage Active Devices, Export Personal Data & Account Compliance Controls{% endblock %}
+
+{% block portal_content %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card shadow-sm p-4">
+      <h6 class="fw-bold mb-3"><i class="bi bi-laptop text-primary me-1"></i> Active Login Sessions</h6>
+      <div class="table-responsive">
+        <table class="table table-sm small align-middle">
+          <thead><tr><th>Device</th><th>IP Address</th><th>Last Active</th><th>Action</th></tr></thead>
+          <tbody>
+            {% for s in sessions %}
+              <tr>
+                <td>{{ s.device_label }}<div class="text-muted text-truncate" style="max-width:220px;">{{ s.user_agent }}</div></td>
+                <td>{{ s.ip_address|default:"Local" }}</td>
+                <td>{{ s.last_seen|timesince }} ago</td>
+                <td>
+                  <form method="POST">{% csrf_token %}<input type="hidden" name="action" value="revoke_session"><input type="hidden" name="session_id" value="{{ s.id }}"><button class="btn btn-outline-danger btn-sm">Revoke</button></form>
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="4" class="text-center text-muted">Current session active.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card shadow-sm p-4 mb-3">
+      <h6 class="fw-bold mb-2">Account Security &amp; Verification</h6>
+      <div class="d-flex justify-content-between align-items-center small mb-2">
+        <span>Email Verification:</span>
+        {% if user.is_verified %}
+          <span class="badge bg-success">Verified</span>
+        {% else %}
+          <a href="{% url 'send_verification_email' %}" class="btn btn-sm btn-outline-primary">Send Verification Email</a>
+        {% endif %}
+      </div>
+      <div class="d-flex justify-content-between align-items-center small">
+        <span>Two-Factor Auth (OTP):</span>
+        <form method="POST">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="toggle_2fa">
+          <button type="submit" class="btn btn-sm {% if user.two_factor_enabled %}btn-success{% else %}btn-outline-secondary{% endif %}">
+            {% if user.two_factor_enabled %}Enabled (Click to Disable){% else %}Enable 2FA{% endif %}
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <div class="card shadow-sm p-4">
+      <h6 class="fw-bold mb-3">Data Portability & Account Controls</h6>
+      <p class="small text-muted">Download a structured JSON copy of your enrollments and verified payments, or submit a retention-compliant deletion request.</p>
+      <form method="POST" class="mb-3">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="export_data">
+        <button class="btn btn-primary btn-sm w-100" type="submit"><i class="bi bi-download me-1"></i> Download Personal Data (JSON)</button>
+      </form>
+      <form method="POST" onsubmit="return confirm('Submit account deletion request subject to retention policy?');">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="request_deletion">
+        <button class="btn btn-outline-danger btn-sm w-100" type="submit">Request Account Deletion</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

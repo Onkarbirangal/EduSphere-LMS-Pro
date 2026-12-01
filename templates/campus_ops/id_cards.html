@@ -1,0 +1,104 @@
+{% extends 'portal_base.html' %}
+
+{% block title %}{{ ui_labels.id_cards|default:'Digital QR ID Cards' }} - {{ SITE_NAME }}{% endblock %}
+{% block page_title %}{{ ui_labels.id_cards|default:'Digital QR ID Cards' }}{% endblock %}
+{% block page_subtitle %}Official Student, Teacher &amp; Staff ID Cards with QR verification and printable PDF export{% endblock %}
+
+{% block portal_content %}
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="card shadow-lg border-0 overflow-hidden mx-auto" style="max-width: 420px; border-radius: 16px;">
+      <div class="text-white p-4 text-center" style="background: var(--primary-color);">
+        <h5 class="fw-bold mb-0">{{ SITE_NAME|default:"EduSphere LMS Pro" }}</h5>
+        <div class="small opacity-75">OFFICIAL {{ my_card.get_card_type_display|upper }}</div>
+      </div>
+      <div class="card-body text-center p-4">
+        <img src="{{ user.avatar_url }}" alt="{{ user.username }} Portrait" class="rounded-circle border border-3 border-primary mb-3" style="width: 88px; height: 88px; object-fit: cover;">
+        <h4 class="fw-bold mb-0">{{ user.get_full_name|default:user.username }}</h4>
+        <div class="text-muted small mb-3">{{ user.get_role_display }} &bull; {{ user.email }}</div>
+
+        <div class="row text-start bg-body-tertiary rounded p-3 small mb-3 g-2">
+          <div class="col-6"><strong>Card No:</strong><br>{{ my_card.card_number }}</div>
+          <div class="col-6"><strong>Blood Group:</strong><br>{{ my_card.blood_group|default:"O+" }}</div>
+          <div class="col-6"><strong>Dept / Batch:</strong><br>{{ my_card.department_or_batch|default:"General" }}</div>
+          <div class="col-6"><strong>Valid Until:</strong><br>{{ my_card.valid_until|default:"Active" }}</div>
+        </div>
+
+        <div class="mb-3">
+          <img src="{{ qr_data_uri }}" alt="QR Verification Code" class="img-fluid border rounded p-2 bg-white" style="max-width: 140px;">
+          <div class="small text-muted mt-1"><a href="{% url 'verify_id_card_token' my_card.qr_token %}" class="text-decoration-none">Verify Token Online</a></div>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 justify-content-center no-print">
+          <a href="{% url 'id_card_pdf' my_card.id %}" class="btn btn-primary btn-sm"><i class="bi bi-file-earmark-pdf me-1" aria-hidden="true"></i> Printable PDF</a>
+          <button onclick="window.print()" type="button" class="btn btn-outline-primary btn-sm"><i class="bi bi-printer me-1" aria-hidden="true"></i> Print</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {% if is_admin %}
+  <div class="col-lg-7 no-print">
+    <div class="card p-3 p-md-4 shadow-sm mb-4">
+      <h6 class="fw-bold mb-3"><i class="bi bi-person-badge text-primary me-2" aria-hidden="true"></i> Issue Student / Teacher / Staff ID Card</h6>
+      <form method="POST" class="row g-2">
+        {% csrf_token %}
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">User</label>
+          <select name="user_id" class="form-select" required>
+            {% for u in users_list %}
+              <option value="{{ u.id }}">{{ u.get_full_name|default:u.username }} ({{ u.get_role_display }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">Card Type</label>
+          <select name="card_type" class="form-select">
+            {% for val, lbl in card_types %}
+              <option value="{{ val }}">{{ lbl }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small fw-semibold">Dept / Batch</label>
+          <input type="text" name="department_or_batch" class="form-control" placeholder="CSE / Batch A">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small fw-semibold">Blood Group</label>
+          <input type="text" name="blood_group" class="form-control" value="O+">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small fw-semibold">Valid Until</label>
+          <input type="date" name="valid_until" class="form-control">
+        </div>
+        <div class="col-12 mt-3">
+          <button type="submit" class="btn btn-primary">Issue Official Digital ID</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card p-3 p-md-4 shadow-sm">
+      <h6 class="fw-bold mb-3">Recently Issued Campus ID Cards</h6>
+      <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle">
+          <thead><tr><th>Card #</th><th>Holder</th><th>Type</th><th>Actions</th></tr></thead>
+          <tbody>
+            {% for c in all_cards %}
+            <tr>
+              <td class="small fw-semibold">{{ c.card_number }}</td>
+              <td class="small">{{ c.user.get_full_name|default:c.user.username }}</td>
+              <td><span class="badge bg-info-subtle text-info">{{ c.get_card_type_display }}</span></td>
+              <td>
+                <a href="{% url 'id_card_pdf' c.id %}" class="btn btn-sm btn-outline-primary">PDF</a>
+                <a href="{% url 'verify_id_card_token' c.qr_token %}" class="btn btn-sm btn-outline-success">Verify</a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,162 @@
+{% extends 'portal_base.html' %}
+
+{% block title %}My Timetable & Study Goals - Student Portal{% endblock %}
+{% block page_title %}My Academic Timetable & Schedule{% endblock %}
+{% block page_subtitle %}Personal schedule, live lectures, assignment deadlines, and personal study goals{% endblock %}
+
+{% block portal_content %}
+<!-- Today's Schedule Banner -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-8">
+    <div class="card p-4 shadow-sm h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0 text-main"><i class="bi bi-clock-history text-primary me-2"></i> Today's Schedule ({{ today|date:"l, d M" }})</h5>
+        <a href="{% url 'master_calendar' %}" class="small text-decoration-none"><i class="bi bi-calendar3 me-1"></i> Full Calendar</a>
+      </div>
+      <div class="d-flex flex-column gap-3">
+        {% for s in today_classes %}
+          <div class="p-3 border rounded bg-body-tertiary d-flex justify-content-between align-items-center">
+            <div>
+              <span class="badge {% if s.mode == 'ONLINE' %}badge-online{% else %}badge-offline{% endif %} mb-1">{{ s.get_mode_display }}</span>
+              <h6 class="fw-bold mb-0 text-main">{{ s.title }}</h6>
+              <small class="text-muted">{{ s.course.title }} &bull; Instructor: {{ s.teacher.get_full_name|default:s.teacher.username }}</small>
+              <div class="text-muted small mt-1">Room: <strong>{{ s.classroom.name|default:'Virtual Jitsi Room' }}</strong></div>
+            </div>
+            <div class="text-end">
+              <div class="fw-bold text-danger mb-2">{{ s.start_time|time:"H:i" }} - {{ s.end_time|time:"H:i" }}</div>
+              {% if s.mode == 'ONLINE' %}
+                <a href="{{ s.meeting_link }}" target="_blank" class="btn btn-sm btn-danger px-3">
+                  <i class="bi bi-camera-video me-1"></i> Join Class
+                </a>
+              {% endif %}
+            </div>
+          </div>
+        {% empty %}
+          <div class="text-center py-4 text-muted">
+            <i class="bi bi-calendar-check display-4 mb-2 d-block text-success"></i>
+            <h6>No lectures scheduled for today!</h6>
+            <p class="small mb-0">Use this time to review previous notes or work on personal study tasks.</p>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card p-4 shadow-sm h-100">
+      <h6 class="fw-bold mb-3 text-main"><i class="bi bi-hourglass-split text-danger me-2"></i> Approaching Deadlines</h6>
+      <ul class="list-group list-group-flush mb-3">
+        {% for a in upcoming_assignments %}
+          <li class="list-group-item px-0 py-2">
+            <div class="fw-bold text-main small">{{ a.title }}</div>
+            <div class="d-flex justify-content-between align-items-center small">
+              <span class="text-muted">{{ a.course.title|truncatechars:20 }}</span>
+              <span class="text-danger fw-semibold">Due: {{ a.due_date|date:"d M" }}</span>
+            </div>
+          </li>
+        {% empty %}
+          <li class="list-group-item text-muted small px-0 py-2">No pending assignment deadlines.</li>
+        {% endfor %}
+      </ul>
+
+      <h6 class="fw-bold mb-2 text-main small text-uppercase"><i class="bi bi-patch-question text-warning me-1"></i> Upcoming Exams:</h6>
+      <ul class="list-group list-group-flush">
+        {% for ex in upcoming_exams %}
+          <li class="list-group-item px-0 py-2">
+            <div class="fw-bold text-main small">{{ ex.title }}</div>
+            <span class="text-warning small fw-semibold">{{ ex.start_time|date:"d M, H:i" }}</span>
+          </li>
+        {% empty %}
+          <li class="list-group-item text-muted small px-0 py-2">No upcoming exams.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- Personal Study Goals & Tasks Planner -->
+<div class="card p-4 shadow-sm">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h5 class="fw-bold mb-0 text-main"><i class="bi bi-check2-square text-success me-2"></i> Personal Study Goals & Tasks</h5>
+    <button class="btn btn-sm btn-primary" data-bs-toggle="collapse" data-bs-target="#addTaskCollapse">
+      <i class="bi bi-plus-circle me-1"></i> Add Goal / Task
+    </button>
+  </div>
+
+  <div class="collapse mb-4" id="addTaskCollapse">
+    <div class="card card-body bg-body-tertiary">
+      <h6 class="fw-bold mb-3">New Study Goal</h6>
+      <form method="POST">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="add_study_task">
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Task / Goal Title</label>
+            <input type="text" name="title" class="form-control" placeholder="e.g. Finish reading Chapter 4 Notes & Practice Problems" required>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold">Target Course</label>
+            <select name="course_id" class="form-select">
+              <option value="">General</option>
+              {% for c in enrolled_courses %}
+                <option value="{{ c.id }}">{{ c.title }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold">Target Due Date</label>
+            <input type="date" name="due_date" class="form-control" required>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-sm btn-success">Save Study Goal</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-hover align-middle table-custom mb-0">
+      <thead>
+        <tr>
+          <th style="width: 50px;">Done</th>
+          <th>Study Goal / Task Title</th>
+          <th>Course</th>
+          <th>Due Date</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in study_tasks %}
+          <tr>
+            <td>
+              <form method="POST">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="toggle_task_status">
+                <input type="hidden" name="task_id" value="{{ t.id }}">
+                <input type="checkbox" class="form-check-input fs-5 cursor-pointer" onchange="this.form.submit()" {% if t.status == 'COMPLETED' %}checked{% endif %}>
+              </form>
+            </td>
+            <td>
+              <span class="{% if t.status == 'COMPLETED' %}text-decoration-line-through text-muted{% else %}fw-bold text-main{% endif %}">
+                {{ t.title }}
+              </span>
+            </td>
+            <td class="small text-muted">{{ t.course.title|default:'General Study' }}</td>
+            <td class="small">{{ t.due_date|date:"d M Y" }}</td>
+            <td>
+              {% if t.status == 'COMPLETED' %}
+                <span class="badge bg-success">Completed</span>
+              {% elif t.status == 'OVERDUE' %}
+                <span class="badge bg-danger">Overdue</span>
+              {% else %}
+                <span class="badge bg-primary">In Progress</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" class="text-center text-muted py-3">No study goals added yet. Click "Add Goal" above to plan your study sessions!</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

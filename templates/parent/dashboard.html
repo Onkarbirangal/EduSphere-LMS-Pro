@@ -1,0 +1,121 @@
+{% extends 'portal_base.html' %}
+
+{% block title %}Parent Portal - EduSphere LMS Pro{% endblock %}
+{% block page_title %}Parent & Guardian Portal{% endblock %}
+{% block page_subtitle %}Monitor authorized children's attendance, examination results, homework, tuition dues & live schedule{% endblock %}
+
+{% block portal_content %}
+{% if child_students %}
+  <!-- Multi-Child Selector -->
+  <div class="card shadow-sm p-3 mb-4 d-flex flex-row align-items-center justify-content-between flex-wrap gap-2">
+    <div class="fw-bold"><i class="bi bi-people-fill text-primary me-2"></i> Viewing Student Record:</div>
+    <div class="d-flex gap-2 flex-wrap">
+      {% for cs in child_students %}
+        <a href="?student_id={{ cs.id }}" class="btn btn-sm {% if selected_student and selected_student.id == cs.id %}btn-primary{% else %}btn-outline-primary{% endif %}">
+          {{ cs.get_full_name|default:cs.username }} ({{ cs.student_profile.roll_number|default:"Student" }})
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+
+  {% if selected_student %}
+  <div class="d-flex flex-wrap gap-2 mb-3">
+    <a href="{% url 'ptm_portal' %}" class="btn btn-sm btn-primary"><i class="bi bi-calendar2-heart me-1" aria-hidden="true"></i> Book Parent-Teacher Meeting</a>
+    <a href="{% url 'document_center' %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-folder-check me-1" aria-hidden="true"></i> View Student Documents</a>
+    <a href="{% url 'scholarships_portal' %}" class="btn btn-sm btn-outline-success"><i class="bi bi-award me-1" aria-hidden="true"></i> Scholarships</a>
+  </div>
+  <div class="responsive-kpi-grid mb-4">
+    <div>
+      <div class="card p-3 shadow-sm stat-card h-100">
+        <span class="text-muted small">Student Name</span>
+        <h5 class="fw-bold my-1">{{ selected_student.get_full_name|default:selected_student.username }}</h5>
+        <span class="text-muted small">Roll: {{ selected_student.student_profile.roll_number|default:"Unassigned" }}</span>
+      </div>
+    </div>
+    <div>
+      <div class="card p-3 shadow-sm stat-card h-100">
+        <span class="text-muted small">Real Attendance</span>
+        <h4 class="fw-bold my-1 text-success">{{ child_metrics.attendance_pct|default:"100.0" }}%</h4>
+        <span class="text-success small">Tracked online &amp; offline</span>
+      </div>
+    </div>
+    <div>
+      <div class="card p-3 shadow-sm stat-card h-100">
+        <span class="text-muted small">Avg Exam Performance</span>
+        <h4 class="fw-bold my-1 text-primary">{{ child_metrics.avg_score|default:"0.0" }}%</h4>
+        <span class="text-muted small">Verified evaluations</span>
+      </div>
+    </div>
+    <div>
+      <div class="card p-3 shadow-sm stat-card h-100">
+        <span class="text-muted small">Active Courses</span>
+        <h4 class="fw-bold my-1 text-warning">{{ child_metrics.enrollments|length }}</h4>
+        <span class="text-muted small">Current enrollments</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-6">
+      <div class="card shadow-sm p-4 mb-4">
+        <h6 class="fw-bold mb-3"><i class="bi bi-mortarboard-fill text-primary me-1"></i> Course Progress</h6>
+        {% for enr in child_metrics.enrollments %}
+          <div class="border-bottom py-2">
+            <div class="d-flex justify-content-between small fw-bold">
+              <span>{{ enr.course.title }}</span>
+              <span class="text-success">{{ enr.completion_percentage }}%</span>
+            </div>
+            <div class="progress mt-1" style="height: 6px;"><div class="progress-bar bg-success" style="width: {{ enr.completion_percentage }}%"></div></div>
+          </div>
+        {% empty %}
+          <p class="small text-muted">No active course enrollments.</p>
+        {% endfor %}
+      </div>
+
+      <div class="card shadow-sm p-4">
+        <h6 class="fw-bold mb-3"><i class="bi bi-cash-coin text-warning me-1"></i> Fee Installments</h6>
+        {% for f in child_metrics.fees %}
+          <div class="d-flex justify-content-between small border-bottom py-2">
+            <span>Installment #{{ f.installment_number }} (Due: {{ f.due_date }})</span>
+            <span class="badge {% if f.status == 'PAID' %}bg-success{% else %}bg-warning text-dark{% endif %}">₹{{ f.amount_due }} ({{ f.get_status_display }})</span>
+          </div>
+        {% empty %}
+          <p class="small text-muted">No pending fee installments.</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="col-lg-6">
+      <div class="card shadow-sm p-4 mb-4">
+        <h6 class="fw-bold mb-3"><i class="bi bi-patch-check text-success me-1"></i> Recent Exam Results</h6>
+        {% for att in child_metrics.exam_attempts %}
+          <div class="d-flex justify-content-between small border-bottom py-2">
+            <span>{{ att.examination.title }}</span>
+            <strong class="{% if att.is_passed %}text-success{% else %}text-danger{% endif %}">{{ att.total_score }}/{{ att.examination.total_marks }} ({{ att.percentage }}%)</strong>
+          </div>
+        {% empty %}
+          <p class="small text-muted">No examination attempts recorded yet.</p>
+        {% endfor %}
+      </div>
+
+      <div class="card shadow-sm p-4">
+        <h6 class="fw-bold mb-3"><i class="bi bi-broadcast text-danger me-1"></i> Upcoming Live Classes</h6>
+        {% for lc in child_metrics.upcoming_classes %}
+          <div class="small border-bottom py-2">
+            <strong>{{ lc.title }}</strong> &bull; <span class="text-muted">{{ lc.scheduled_at|date:"d M, H:i" }}</span>
+          </div>
+        {% empty %}
+          <p class="small text-muted">No upcoming live classes.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+{% else %}
+  <div class="card p-5 text-center shadow-sm">
+    <i class="bi bi-people display-2 text-muted mb-3"></i>
+    <h4>No Authorized Linked Student Account</h4>
+    <p class="text-muted">Please contact institute administration to verify and link your parent account.</p>
+  </div>
+{% endif %}
+{% endblock %}

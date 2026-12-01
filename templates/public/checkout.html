@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+
+{% block title %}Checkout - {{ course.title }} - EduSphere LMS Pro{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row g-4 justify-content-center">
+    <div class="col-lg-7">
+      <div class="card p-4 shadow-sm mb-4">
+        <h4 class="fw-bold mb-3"><i class="bi bi-shield-check text-success me-2"></i> Secure Course Enrollment</h4>
+        <p class="text-muted small">You are enrolling in an accredited program on EduSphere LMS Pro. Instant access is granted upon verification.</p>
+
+        <div class="d-flex align-items-center gap-3 p-3 border rounded mb-4 bg-body-tertiary">
+          <img src="{{ course.thumbnail_url }}" alt="{{ course.title }}" class="rounded" style="width: 90px; height: 65px; object-fit: cover;">
+          <div class="flex-grow-1 overflow-hidden">
+            <h6 class="fw-bold mb-1 text-main text-truncate">{{ course.title }}</h6>
+            <div class="text-muted small">{{ course.get_delivery_mode_display }} &bull; {{ course.duration_hours }} Hours &bull; {{ course.get_level_display }}</div>
+          </div>
+          <div class="fw-bold fs-5 text-primary">₹{{ effective_price }}</div>
+        </div>
+
+        <h6 class="fw-bold small text-uppercase text-muted mb-3">Enrolled Student Information:</h6>
+        <div class="row g-2 mb-4">
+          <div class="col-sm-6 text-muted small">Name: <strong class="text-main">{{ user.get_full_name|default:user.username }}</strong></div>
+          <div class="col-sm-6 text-muted small">Email: <strong class="text-main">{{ user.email }}</strong></div>
+          <div class="col-sm-6 text-muted small">Order Reference: <code>{{ payment_order.order_id }}</code></div>
+          <div class="col-sm-6 text-muted small">Currency: <strong>INR (₹)</strong></div>
+        </div>
+
+        <div class="alert alert-info d-flex align-items-center gap-2 small mb-4">
+          <i class="bi bi-lock-fill fs-5"></i>
+          <div>Payments are encrypted with 256-bit SSL via Razorpay. We support UPI, Cards, NetBanking, and Wallets.</div>
+        </div>
+
+        <div class="d-grid">
+          <button id="rzpPayBtn" class="btn btn-primary btn-lg shadow-sm">
+            <i class="bi bi-credit-card-2-front me-2"></i> Pay ₹{{ effective_price }} via Razorpay
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pricing Summary Card -->
+    <div class="col-lg-4">
+      <div class="card p-4 shadow-sm">
+        <h5 class="fw-bold mb-3">Order Summary</h5>
+        <div class="d-flex justify-content-between mb-2 small text-muted">
+          <span>Course Fee:</span>
+          <span>₹{{ effective_price }}</span>
+        </div>
+        <div class="d-flex justify-content-between mb-2 small text-muted">
+          <span>Taxes & GST (18% Included):</span>
+          <span>Included</span>
+        </div>
+        <hr class="my-3">
+        <div class="d-flex justify-content-between mb-4 fs-5 fw-bold text-main">
+          <span>Total Payable:</span>
+          <span class="text-primary">₹{{ effective_price }}</span>
+        </div>
+
+        <div class="small text-muted">
+          <i class="bi bi-check2 text-success me-1"></i> Instant automated invoice generation<br>
+          <i class="bi bi-check2 text-success me-1"></i> Accredited certificate upon completion<br>
+          <i class="bi bi-check2 text-success me-1"></i> 7-day money-back guarantee policy
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.getElementById('rzpPayBtn').addEventListener('click', function() {
+    launchRazorpayCheckout(
+      "{{ payment_order.order_id }}",
+      "{{ payment_order.razorpay_order_id }}",
+      {{ amount_paisa }},
+      "{{ razorpay_key_id }}",
+      {
+        name: "{{ user.get_full_name|default:user.username }}",
+        email: "{{ user.email }}",
+        phone: "{{ user.phone|default:'' }}"
+      },
+      "{% url 'verify_payment' %}"
+    );
+  });
+</script>
+{% endblock %}

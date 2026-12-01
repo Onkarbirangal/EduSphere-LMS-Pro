@@ -1,0 +1,130 @@
+{% extends 'base.html' %}
+
+{% block title %}Learning: {{ course.title }} - EduSphere LMS Pro{% endblock %}
+
+{% block content %}
+<div class="border-bottom py-2 bg-dark text-white">
+  <div class="container-fluid px-4 d-flex justify-content-between align-items-center">
+    <div class="d-flex align-items-center gap-3">
+      <a href="{% url 'student_my_courses' %}" class="btn btn-sm btn-outline-light"><i class="bi bi-arrow-left me-1"></i> Dashboard</a>
+      <h6 class="mb-0 fw-bold text-truncate text-white" style="max-width: 500px;">{{ course.title }}</h6>
+    </div>
+    <div class="d-flex align-items-center gap-3">
+      <div class="small text-muted d-none d-sm-block">
+        Progress: <strong class="text-white">{{ enrollment.completion_percentage }}%</strong>
+      </div>
+      <div class="progress d-none d-sm-block" style="width: 120px; height: 6px;">
+        <div class="progress-bar bg-success" style="width: {{ enrollment.completion_percentage }}%;"></div>
+      </div>
+      {% if can_claim_cert %}
+        <a href="{% url 'student_certificates' %}" class="btn btn-sm btn-warning text-dark fw-bold">
+          <i class="bi bi-award-fill me-1"></i> Claim Certificate
+        </a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="container-fluid px-4 py-4">
+  <div class="row g-4">
+    <!-- Main Player Area -->
+    <div class="col-lg-8">
+      <!-- Media Player Container (100% Native In-App EduSphere Video.js Player — Zero YouTube / Zero External Redirects) -->
+      <div class="mb-4">
+        {% if video_asset and playback_token %}
+          {% url 'media_stream_proxy' playback_token as lesson_stream_url %}
+          {% include 'streaming/_native_player.html' with asset_id=video_asset.id mp4_url=lesson_stream_url poster_url=video_asset.thumbnail_url start_at=start_at enable_watermark=True %}
+        {% elif current_lesson.video_file %}
+          {% include 'streaming/_native_player.html' with asset_id=0 mp4_url=current_lesson.video_file.url start_at=start_at enable_watermark=True %}
+        {% elif current_lesson.lesson_type == 'VIDEO' %}
+          {% include 'streaming/_native_player.html' with asset_id=0 mp4_url=current_lesson.video_url start_at=start_at enable_watermark=True %}
+        {% elif current_lesson.pdf_file %}
+          <div class="card p-5 text-center text-white bg-dark rounded-3">
+            <i class="bi bi-file-earmark-pdf display-1 text-danger mb-3 d-block"></i>
+            <h4>{{ current_lesson.title }} (PDF Document)</h4>
+            <p class="text-white-50">Open the attached syllabus study guide below.</p>
+            <a href="{{ current_lesson.pdf_file.url }}" target="_blank" class="btn btn-primary px-4 align-self-center">
+              <i class="bi bi-box-arrow-up-right me-1"></i> Open PDF Document
+            </a>
+          </div>
+        {% else %}
+          <div class="card p-5 text-center text-white bg-dark rounded-3">
+            <i class="bi bi-book display-1 text-primary mb-3 d-block"></i>
+            <h4>{{ current_lesson.title }}</h4>
+            <p class="text-white-50">Interactive lecture notes and practical reading.</p>
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- Lesson Navigation & Mark Complete -->
+      <div class="card p-4 shadow-sm mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+          <div>
+            <h4 class="fw-bold mb-1 text-main">{{ current_lesson.title }}</h4>
+            <span class="text-muted small">Duration: {{ current_lesson.duration_minutes }} minutes &bull; Section: {{ current_lesson.section.title }}</span>
+          </div>
+
+          <form method="POST">
+            {% csrf_token %}
+            <input type="hidden" name="mark_completed" value="1">
+            <button type="submit" class="btn btn-success px-4 shadow-sm">
+              <i class="bi bi-check-circle-fill me-1"></i> Mark Lesson Completed & Next
+            </button>
+          </form>
+        </div>
+
+        {% if current_lesson.content %}
+          <hr class="my-4">
+          <h5 class="fw-bold mb-2">Lesson Notes & Transcript</h5>
+          <div class="text-muted" style="line-height: 1.8;">
+            {{ current_lesson.content|linebreaks }}
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Syllabus Navigation Sidebar -->
+    <div class="col-lg-4">
+      <div class="card shadow-sm position-sticky" style="top: 90px;">
+        <div class="card-header bg-transparent py-3">
+          <h6 class="fw-bold mb-0 text-main"><i class="bi bi-list-check me-2 text-primary"></i> Course Content</h6>
+        </div>
+        <div class="card-body p-0 overflow-auto" style="max-height: 700px;">
+          <div class="accordion accordion-flush" id="playerAccordion">
+            {% for section in sections %}
+              <div class="accordion-item">
+                <h2 class="accordion-header" id="headingSec{{ section.id }}">
+                  <button class="accordion-button {% if section.id != current_lesson.section.id %}collapsed{% endif %} py-3 fw-semibold small" type="button" data-bs-toggle="collapse" data-bs-target="#collapseSec{{ section.id }}">
+                    {{ section.title }}
+                  </button>
+                </h2>
+                <div id="collapseSec{{ section.id }}" class="accordion-collapse collapse {% if section.id == current_lesson.section.id %}show{% endif %}" data-bs-parent="#playerAccordion">
+                  <div class="accordion-body p-0">
+                    <ul class="list-group list-group-flush">
+                      {% for lesson in section.lessons.all %}
+                        <a href="{% url 'student_course_player_lesson' course.slug lesson.id %}" class="list-group-item list-group-item-action d-flex align-items-center justify-content-between py-2 px-3 {% if lesson.id == current_lesson.id %}active{% endif %}">
+                          <div class="d-flex align-items-center gap-2 small">
+                            {% if lesson.id in completed_lesson_ids %}
+                              <i class="bi bi-check-circle-fill text-success"></i>
+                            {% else %}
+                              <i class="bi bi-circle text-muted"></i>
+                            {% endif %}
+                            <span class="text-truncate" style="max-width: 220px;">{{ lesson.title }}</span>
+                          </div>
+                          <span class="small opacity-75" style="font-size: 0.7rem;">{{ lesson.duration_minutes }}m</span>
+                        </a>
+                      {% empty %}
+                        <li class="list-group-item small text-muted py-2">No lessons in this section.</li>
+                      {% endfor %}
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

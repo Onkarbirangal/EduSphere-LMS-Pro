@@ -1,0 +1,49 @@
+{% extends 'portal_base.html' %}
+
+{% block title %}My Courses - Student Portal{% endblock %}
+{% block page_title %}My Enrolled Courses{% endblock %}
+{% block page_subtitle %}Access your lecture curriculum, study materials, and tests{% endblock %}
+
+{% block portal_content %}
+<div class="row g-4">
+  {% for enr in enrollments %}
+    <div class="col-md-6 col-xl-4">
+      <div class="card h-100 shadow-sm overflow-hidden d-flex flex-column">
+        <img src="{{ enr.course.thumbnail_url }}" alt="{{ enr.course.title }}" class="card-img-top" style="height: 160px; object-fit: cover;">
+        <div class="card-body d-flex flex-column">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="badge bg-secondary-subtle text-secondary small">{{ enr.course.category.name|default:'General' }}</span>
+            <span class="badge {% if enr.course.delivery_mode == 'ONLINE' %}badge-online{% else %}badge-offline{% endif %}">{{ enr.course.get_delivery_mode_display }}</span>
+          </div>
+          <h5 class="fw-bold mb-2">{{ enr.course.title }}</h5>
+          <p class="text-muted small mb-3 flex-grow-1">{{ enr.course.short_description|truncatewords:10 }}</p>
+
+          <!-- Progress -->
+          <div class="mb-3">
+            <div class="d-flex justify-content-between small text-muted mb-1">
+              <span>Course Progress</span>
+              <span class="fw-bold text-main">{{ enr.completion_percentage }}%</span>
+            </div>
+            <div class="progress" style="height: 6px;">
+              <div class="progress-bar bg-success" role="progressbar" style="width: {{ enr.completion_percentage }}%;"></div>
+            </div>
+          </div>
+
+          <div class="pt-3 border-top mt-auto">
+            <a href="{% url 'student_course_player' enr.course.slug %}" class="btn btn-primary w-100">
+              <i class="bi bi-play-circle-fill me-1"></i> Continue Course Player
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  {% empty %}
+    <div class="col-12 text-center py-5 text-muted">
+      <i class="bi bi-mortarboard display-2 mb-3 d-block"></i>
+      <h4>You have not joined any courses yet.</h4>
+      <p>Explore our library of online, offline, and hybrid programs.</p>
+      <a href="{% url 'course_catalog' %}" class="btn btn-primary">Browse Courses</a>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

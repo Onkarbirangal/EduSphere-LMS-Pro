@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+
+{% block title %}Offline Centers & Branches - EduSphere LMS Pro{% endblock %}
+
+{% block content %}
+<div class="py-4 border-bottom" style="background-color: var(--bg-card);">
+  <div class="container">
+    <h1 class="h3 fw-bold mb-1"><i class="bi bi-geo-alt-fill text-danger me-2"></i> Offline Centers & Physical Classrooms</h1>
+    <p class="text-muted mb-0">Visit our accredited branches equipped with digital smartboards, lecture halls, and science labs</p>
+  </div>
+</div>
+
+<div class="container py-5">
+  <div class="row g-4">
+    {% for branch in branches %}
+      <div class="col-lg-6">
+        <div class="card h-100 shadow-sm overflow-hidden">
+          <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+            <h5 class="mb-0 fw-bold">{{ branch.name }}</h5>
+            <span class="badge bg-light text-primary">{{ branch.code }}</span>
+          </div>
+          <div class="card-body p-4">
+            <div class="mb-3">
+              <h6 class="text-muted small text-uppercase fw-bold">Affiliated Institute:</h6>
+              <div class="fw-semibold text-main">{{ branch.institute.name }}</div>
+            </div>
+
+            <div class="mb-3">
+              <h6 class="text-muted small text-uppercase fw-bold">Address & Contact:</h6>
+              <p class="text-muted mb-1"><i class="bi bi-pin-map-fill text-danger me-2"></i> {{ branch.address }}, {{ branch.city }}, {{ branch.state }} - {{ branch.postal_code }}</p>
+              <p class="text-muted mb-1"><i class="bi bi-telephone-fill text-primary me-2"></i> {{ branch.phone }}</p>
+              <p class="text-muted mb-0"><i class="bi bi-envelope-fill text-secondary me-2"></i> {{ branch.email }}</p>
+            </div>
+
+            <hr class="my-3">
+
+            <h6 class="text-muted small text-uppercase fw-bold mb-3">Allocated Classrooms & Facilities:</h6>
+            <div class="row g-2">
+              {% for room in branch.classrooms.all %}
+                <div class="col-sm-6">
+                  <div class="p-2 border rounded bg-body-tertiary small">
+                    <div class="fw-bold">{{ room.name }} (Room {{ room.room_number }})</div>
+                    <div class="text-muted">Capacity: {{ room.capacity }} students</div>
+                    <div class="d-flex gap-2 mt-1" style="font-size: 0.72rem;">
+                      {% if room.has_projector %}<span class="badge bg-success">Smart Projector</span>{% endif %}
+                      {% if room.has_air_conditioning %}<span class="badge bg-info text-dark">AC</span>{% endif %}
+                    </div>
+                  </div>
+                </div>
+              {% empty %}
+                <div class="col-12 text-muted small">Classrooms are being allocated.</div>
+              {% endfor %}
+            </div>
+          </div>
+          <div class="card-footer bg-transparent border-top p-3 d-flex justify-content-between align-items-center">
+            <span class="badge bg-success-subtle text-success border border-success-subtle">Open for Offline Admissions</span>
+            <a href="{% url 'course_catalog' %}?mode=OFFLINE" class="btn btn-sm btn-outline-primary">View Offline Batches</a>
+          </div>
+        </div>
+      </div>
+    {% empty %}
+      <div class="col-12 text-center py-5 text-muted">
+        <h4>No physical branch records registered yet.</h4>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

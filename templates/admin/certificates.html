@@ -1,0 +1,49 @@
+{% extends 'portal_base.html' %}
+
+{% block title %}Certificate Management - EduSphere LMS Pro{% endblock %}
+{% block page_title %}Accredited Certificate Management{% endblock %}
+{% block page_subtitle %}Tamper-proof verifiable graduation credentials with dynamic QR code authentication{% endblock %}
+
+{% block portal_content %}
+<div class="card shadow-sm overflow-hidden">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle table-custom mb-0">
+      <thead>
+        <tr>
+          <th>Certificate ID</th>
+          <th>Student</th>
+          <th>Course</th>
+          <th>Grade</th>
+          <th>Issued Date</th>
+          <th>Verification UUID</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for cert in certificates %}
+          <tr>
+            <td class="fw-bold text-primary">{{ cert.certificate_number }}</td>
+            <td class="fw-semibold text-main">{{ cert.student.get_full_name|default:cert.student.username }}</td>
+            <td class="small">{{ cert.course.title }}</td>
+            <td><span class="badge bg-success-subtle text-success">{{ cert.grade }}</span></td>
+            <td class="small text-muted">{{ cert.issue_date|date:"d M Y" }}</td>
+            <td><code class="small">{{ cert.verification_uuid|truncatechars:18 }}</code></td>
+            <td class="text-end">
+              <a href="{% url 'verify_certificate_uuid' cert.verification_uuid %}" target="_blank" class="btn btn-sm btn-outline-info me-1" title="Public Verification Page">
+                <i class="bi bi-qr-code"></i>
+              </a>
+              {% if cert.pdf_file %}
+                <a href="{{ cert.pdf_file.url }}" target="_blank" class="btn btn-sm btn-outline-primary" title="Download PDF Certificate">
+                  <i class="bi bi-download"></i>
+                </a>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="text-center text-muted py-4">No certificates issued yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

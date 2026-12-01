@@ -1,0 +1,134 @@
+{% extends 'base.html' %}
+
+{% block title %}Taking Exam: {{ examination.title }} - {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="exam-header-bar shadow-sm">
+  <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div>
+      <h5 class="fw-bold mb-0 text-main">{{ examination.title }}</h5>
+      <span class="text-muted small">Total: {{ examination.total_marks }} &bull; Passing: {{ examination.passing_marks }} &bull; <span id="autosaveStatus" class="text-success">Autosave active</span></span>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      <div id="tabSwitchWarning" class="badge bg-danger d-none"></div>
+      <div class="exam-timer-box">
+        <i class="bi bi-stopwatch-fill" aria-hidden="true"></i>
+        <span id="examTimerDisplay">--:--</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="container py-4">
+  <div class="row justify-content-center">
+    <div class="col-lg-9">
+      <div class="alert alert-warning d-flex align-items-center gap-2 small mb-4">
+        <i class="bi bi-info-circle-fill fs-5" aria-hidden="true"></i>
+        <div><strong>Instructions:</strong> {{ examination.instructions }} Answers autosave automatically.</div>
+      </div>
+
+      <form id="onlineExamForm" method="POST">
+        {% csrf_token %}
+
+        {% for eq in exam_questions %}
+          {% with q=eq.question %}
+            <div class="card p-3 p-md-4 shadow-sm mb-4" data-question-id="{{ q.id }}">
+              <div class="d-flex justify-content-between align-items-start mb-3">
+                <span class="badge bg-primary-subtle text-primary fw-bold">Question {{ forloop.counter }} of {{ exam_questions|length }}</span>
+                <span class="badge bg-secondary-subtle text-secondary">{{ q.get_question_type_display }} &bull; {{ q.marks }} Mark{{ q.marks|pluralize }}</span>
+              </div>
+
+              <h5 class="fw-bold text-main mb-3">{{ q.question_text }}</h5>
+
+              {% if q.question_image %}
+                <img src="{{ q.question_image.url }}" alt="Question visual" class="img-fluid rounded mb-3" style="max-height: 240px;">
+              {% endif %}
+
+              {% if q.question_type == 'MCQ_SINGLE' or q.question_type == 'TRUE_FALSE' %}
+                <div class="d-flex flex-column gap-2">
+                  {% for opt in eq.shuffled_options %}
+                    <label class="form-check-label border rounded p-3 d-flex align-items-center gap-3 cursor-pointer">
+                      <input class="form-check-input mt-0 fs-5 exam-autosave-input" type="radio" name="question_{{ q.id }}" value="{{ opt.id }}" data-q="{{ q.id }}">
+                      <span class="text-main">{{ opt.option_text }}</span>
+                    </label>
+                  {% endfor %}
+                </div>
+              {% elif q.question_type == 'MCQ_MULTIPLE' %}
+                <div class="d-flex flex-column gap-2">
+                  {% for opt in eq.shuffled_options %}
+                    <label class="form-check-label border rounded p-3 d-flex align-items-center gap-3 cursor-pointer">
+                      <input class="form-check-input mt-0 fs-5 exam-autosave-input" type="checkbox" name="question_{{ q.id }}" value="{{ opt.id }}" data-q="{{ q.id }}" data-multi="1">
+                      <span class="text-main">{{ opt.option_text }}</span>
+                    </label>
+                  {% endfor %}
+                </div>
+              {% elif q.question_type == 'FILL_BLANKS' or q.question_type == 'MATCH_FOLLOWING' or q.question_type == 'SHORT_ANSWER' %}
+                <div class="mb-2">
+                  <input type="text" name="question_{{ q.id }}" class="form-control exam-autosave-input" data-q="{{ q.id }}" placeholder="Type your concise answer..." autocomplete="off">
+                </div>
+              {% elif q.question_type == 'CODING' %}
+                <div class="mb-2">
+                  <textarea name="question_{{ q.id }}" class="form-control font-monospace exam-autosave-input" rows="6" data-q="{{ q.id }}" placeholder="// Write clean solution code here..."></textarea>
+                </div>
+              {% else %}
+                <div class="mb-2">
+                  <textarea name="question_{{ q.id }}" class="form-control exam-autosave-input" rows="4" data-q="{{ q.id }}" placeholder="Write your detailed explanation..."></textarea>
+                </div>
+              {% endif %}
+            </div>
+          {% endwith %}
+        {% endfor %}
+
+        <div class="card p-4 shadow-sm text-center mb-5">
+          <p class="text-muted small mb-3">Review your answers before finalizing. Negative marking applies where configured.</p>
+          <button type="submit" class="btn btn-success btn-lg px-5 shadow btn-mobile-block">
+            <i class="bi bi-check-all me-1" aria-hidden="true"></i> Submit Examination Now
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const attemptId = {{ attempt.id }};
+  const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
+  const statusEl = document.getElementById('autosaveStatus');
+  initializeExamEngine({{ remaining_minutes|default:examination.duration_minutes }}, 'onlineExamForm', 'examTimerDisplay');
+
+  async function pushAutosave(payload) {
+    try {
+      const res = await fetch('/api/v1/exam/autosave/', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrfToken},
+        body: JSON.stringify({ attempt_id: attemptId, ...payload })
+      });
+      if (res.ok && statusEl) {
+        statusEl.textContent = 'Saved ' + new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+      }
+    } catch (_) {}
+  }
+
+  document.querySelectorAll('.exam-autosave-input').forEach(el => {
+    el.addEventListener('change', () => {
+      const qid = el.dataset.q;
+      if (el.type === 'radio') {
+        pushAutosave({ question_id: qid, option_ids: [el.value] });
+      } else if (el.type === 'checkbox') {
+        const checked = Array.from(document.querySelectorAll(`input[name="question_${qid}"]:checked`)).map(x => x.value);
+        pushAutosave({ question_id: qid, option_ids: checked });
+      } else {
+        pushAutosave({ question_id: qid, text_answer: el.value });
+      }
+    });
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) pushAutosave({ tab_switch: true });
+  });
+});
+</script>
+{% endblock %}

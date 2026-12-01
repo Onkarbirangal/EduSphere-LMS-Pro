@@ -1,0 +1,14 @@
+{% if items %}
+<nav aria-label="Breadcrumb" class="mb-3">
+  <ol class="breadcrumb small mb-0">
+    <li class="breadcrumb-item"><a href="{% url 'portal_dispatch' %}" class="text-decoration-none"><i class="bi bi-house-door me-1" aria-hidden="true"></i>Portal</a></li>
+    {% for item in items %}
+      {% if item.url %}
+        <li class="breadcrumb-item"><a href="{{ item.url }}" class="text-decoration-none">{{ item.label }}</a></li>
+      {% else %}
+        <li class="breadcrumb-item active" aria-current="page">{{ item.label }}</li>
+      {% endif %}
+    {% endfor %}
+  </ol>
+</nav>
+{% endif %}

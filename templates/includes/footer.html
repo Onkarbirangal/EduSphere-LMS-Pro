@@ -1,0 +1,60 @@
+<footer class="border-top py-5 mt-auto" style="background-color: var(--bg-card); color: var(--text-muted);" role="contentinfo">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-lg-4 col-md-6">
+        <div class="navbar-brand navbar-brand-custom mb-3">
+          <i class="bi bi-mortarboard-fill text-primary" aria-hidden="true"></i>
+          <span>{{ SITE_NAME|default:'EduSphere' }}</span>
+          <span class="badge-pro">PRO</span>
+        </div>
+        <p class="small mb-3">
+          {{ SITE_TAGLINE|default:'Complete Enterprise-Grade Learning Management & Education ERP Platform for modern institutes, colleges, universities, and educators.' }}
+        </p>
+        <div class="d-flex gap-3 fs-5">
+          <a href="/watch/" class="text-secondary" title="EduSphere Video Library" aria-label="EduSphere Video Library"><i class="bi bi-broadcast"></i></a>
+          <a href="/help-center/" class="text-secondary" title="Help Center" aria-label="Help Center"><i class="bi bi-life-preserver"></i></a>
+          <a href="/calendar/" class="text-secondary" title="Academic Calendar" aria-label="Academic Calendar"><i class="bi bi-calendar3"></i></a>
+        </div>
+      </div>
+      <div class="col-lg-2 col-md-6 col-6">
+        <h6 class="text-uppercase fw-bold text-main mb-3 small">Learning Modes</h6>
+        <ul class="list-unstyled small d-flex flex-column gap-2 mb-0">
+          <li><a href="/courses/?mode=ONLINE" class="text-decoration-none text-muted">Online Live Classes</a></li>
+          <li><a href="/courses/?mode=OFFLINE" class="text-decoration-none text-muted">Offline Classrooms</a></li>
+          <li><a href="/courses/?mode=HYBRID" class="text-decoration-none text-muted">Hybrid Batches</a></li>
+          <li><a href="/watch/" class="text-decoration-none text-muted">Native Video Library</a></li>
+          <li><a href="/library/store/" class="text-decoration-none text-muted">Digital Library</a></li>
+        </ul>
+      </div>
+      <div class="col-lg-2 col-md-6 col-6">
+        <h6 class="text-uppercase fw-bold text-main mb-3 small">Portals</h6>
+        <ul class="list-unstyled small d-flex flex-column gap-2 mb-0">
+          <li><a href="/admin-portal/dashboard/" class="text-decoration-none text-muted">Admin Portal</a></li>
+          <li><a href="/teacher/dashboard/" class="text-decoration-none text-muted">Teacher Portal</a></li>
+          <li><a href="/student/dashboard/" class="text-decoration-none text-muted">Student Portal</a></li>
+          <li><a href="/parent/dashboard/" class="text-decoration-none text-muted">Parent Portal</a></li>
+          <li><a href="/certificates/verify/" class="text-decoration-none text-muted">QR Verifier</a></li>
+        </ul>
+      </div>
+      <div class="col-lg-4 col-md-6">
+        <h6 class="text-uppercase fw-bold text-main mb-3 small">Enterprise &amp; Support</h6>
+        <p class="small mb-2"><i class="bi bi-shield-check text-success me-2" aria-hidden="true"></i> Razorpay Security &amp; GST Invoices</p>
+        <p class="small mb-2"><i class="bi bi-broadcast text-danger me-2" aria-hidden="true"></i> LiveKit WebRTC &amp; Native HLS Streaming</p>
+        <p class="small mb-2"><i class="bi bi-geo-alt-fill text-primary me-2" aria-hidden="true"></i> Multi-branch Campus ERP</p>
+        <p class="small mb-0"><i class="bi bi-envelope me-2" aria-hidden="true"></i> {{ active_institute.email|default:'contact@edusphere.example.com' }}</p>
+      </div>
+    </div>
+    <hr class="my-4 border-color">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 small">
+      <div>&copy; 2026 {{ SITE_NAME|default:'EduSphere LMS Pro' }}. All rights reserved.</div>
+      <div class="d-flex gap-3">
+        <a href="/legal/privacy/" class="text-muted text-decoration-none">Privacy Policy</a>
+        <a href="/legal/terms/" class="text-muted text-decoration-none">Terms</a>
+        <a href="/pricing/" class="text-muted text-decoration-none">Pricing</a>
+        <a href="/contact/" class="text-muted text-decoration-none">Demo</a>
+        <a href="/help-center/" class="text-muted text-decoration-none">Support &amp; FAQs</a>
+        <a href="/offline/" class="text-muted text-decoration-none">PWA Offline</a>
+      </div>
+    </div>
+  </div>
+</footer>

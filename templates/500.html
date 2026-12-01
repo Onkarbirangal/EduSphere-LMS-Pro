@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block title %}Server Error (500) - EduSphere LMS Pro{% endblock %}
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-7 col-lg-5 text-center">
+      <div class="card border-0 shadow-sm p-4 p-md-5">
+        <div class="stat-icon stat-icon-rose mx-auto mb-3" style="width: 64px; height: 64px; font-size: 1.8rem;">
+          <i class="bi bi-exclamation-octagon" aria-hidden="true"></i>
+        </div>
+        <span class="badge bg-danger-subtle text-danger rounded-pill px-3 py-1 mx-auto mb-2">Error 500</span>
+        <h1 class="h3 fw-bold mt-1">Unexpected Server Error</h1>
+        <p class="text-muted small mb-4">An unexpected condition occurred while processing your request. Details have been recorded for administrators.</p>
+        <div class="d-flex flex-wrap justify-content-center gap-2">
+          <a href="/" class="btn btn-primary btn-sm px-3"><i class="bi bi-house-door me-1"></i> Return Home</a>
+          <a href="{% url 'login' %}" class="btn btn-outline-secondary btn-sm px-3"><i class="bi bi-box-arrow-in-right me-1"></i> Portal Login</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

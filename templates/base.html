@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="{{ ui_lang|default:'en' }}" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="{{ tenant_config.primary_color|default:'#2563eb' }}">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="/static/manifest.json">
+  <link rel="icon" href="/static/images/pwa-icon-192.png" sizes="192x192">
+  <title>{% block title %}{{ SITE_NAME|default:'EduSphere LMS Pro' }} - Enterprise Learning Platform{% endblock %}</title>
+
+  <!-- Google Fonts: Inter & Noto Sans Devanagari (English, Marathi, Hindi) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Bootstrap 5 CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+
+  <!-- EduSphere Custom Responsive Design System -->
+  <link href="/static/css/edusphere.css" rel="stylesheet">
+
+  {% if tenant_config %}
+  <style>
+    :root {
+      --primary-color: {{ tenant_config.primary_color|default:'#2563eb' }};
+      --accent-color: {{ tenant_config.accent_color|default:'#0ea5e9' }};
+    }
+  </style>
+  {% endif %}
+
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+  <a href="#main-content" class="skip-link">{{ ui_labels.skip_to_content|default:'Skip to main content' }}</a>
+
+  {% block navbar %}
+    {% include 'includes/navbar.html' %}
+  {% endblock %}
+
+  {% if messages %}
+    <div class="container mt-3" role="region" aria-label="Status messages">
+      {% for message in messages %}
+        <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show shadow-sm" role="alert">
+          <i class="bi bi-info-circle me-2" aria-hidden="true"></i> {{ message }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <main id="main-content" class="flex-grow-1" tabindex="-1">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Toast Container for AJAX / PWA Notifications -->
+  <div id="edusphereToastContainer" class="toast-container toast-container-fixed" aria-live="polite" aria-atomic="true"></div>
+
+  {% block footer %}
+    {% include 'includes/footer.html' %}
+  {% endblock %}
+
+  <!-- Bootstrap 5 JS Bundle -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+  <!-- Razorpay Checkout SDK -->
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  <!-- EduSphere Client Script -->
+  <script src="/static/js/edusphere.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/static/sw.js').catch(() => {});
+    }
+  </script>
+
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

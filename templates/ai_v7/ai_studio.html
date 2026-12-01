@@ -1,0 +1,41 @@
+{% extends 'portal_base.html' %}
+
+{% block title %}AI Smart Content Studio - {{ SITE_NAME }}{% endblock %}
+{% block page_title %}AI Teacher Smart Content Studio{% endblock %}
+{% block page_subtitle %}Draft Lesson Plans, Presentations, Study Guides &amp; Labs with Mandatory Teacher Approval before Publishing{% endblock %}
+
+{% block portal_content %}
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card p-3 p-md-4 shadow-sm">
+      <h6 class="fw-bold mb-3"><i class="bi bi-magic text-primary me-2" aria-hidden="true"></i> Generate Content Draft</h6>
+      <form method="POST" class="d-flex flex-column gap-2">
+        {% csrf_token %}<input type="hidden" name="action" value="create_draft">
+        <select name="content_type" class="form-select form-select-sm">{% for v, l in content_types %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select>
+        <select name="course_id" class="form-select form-select-sm"><option value="">Standalone / Draft Library</option>{% for c in courses %}<option value="{{ c.id }}">{{ c.title }}</option>{% endfor %}</select>
+        <input type="text" name="title" class="form-control form-control-sm" placeholder="Module / Lesson Title" required>
+        <button type="submit" class="btn btn-sm btn-primary mt-1">Generate Editable Draft</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card p-3 p-md-4 shadow-sm">
+      <h6 class="fw-bold mb-3">Content Review &amp; Approval Queue ({{ drafts|length }})</h6>
+      {% for d in drafts %}
+      <form method="POST" class="border rounded p-3 mb-3 bg-body-tertiary">
+        {% csrf_token %}<input type="hidden" name="action" value="approve_publish"><input type="hidden" name="draft_id" value="{{ d.id }}">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <strong>{{ d.title }} <span class="badge bg-secondary">v{{ d.version_number }}</span></strong>
+          <span class="badge {% if d.status == 'PUBLISHED' %}bg-success{% else %}bg-warning text-dark{% endif %}">{{ d.get_status_display }}</span>
+        </div>
+        <textarea name="body_markdown" rows="3" class="form-control form-control-sm mb-2">{{ d.body_markdown }}</textarea>
+        <button type="submit" class="btn btn-sm btn-success">Approve &amp; Publish {% if d.course %}to Course{% endif %}</button>
+      </form>
+      {% empty %}
+      <p class="small text-muted mb-0">No studio drafts created yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

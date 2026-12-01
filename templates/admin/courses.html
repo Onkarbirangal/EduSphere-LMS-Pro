@@ -1,0 +1,84 @@
+{% extends 'portal_base.html' %}
+
+{% block title %}Course Management - EduSphere LMS Pro{% endblock %}
+{% block page_title %}Course Catalog & Approvals{% endblock %}
+{% block page_subtitle %}Curate courses, manage pricing, approve instructor submissions, and feature top programs{% endblock %}
+
+{% block portal_content %}
+<div class="card shadow-sm overflow-hidden">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle table-custom mb-0">
+      <thead>
+        <tr>
+          <th>Course Title</th>
+          <th>Instructor</th>
+          <th>Mode</th>
+          <th>Price</th>
+          <th>Enrollments</th>
+          <th>Status</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for course in courses %}
+          <tr>
+            <td>
+              <div class="d-flex align-items-center gap-3">
+                <img src="{{ course.thumbnail_url }}" alt="thumb" class="rounded" style="width: 50px; height: 35px; object-fit: cover;">
+                <div>
+                  <div class="fw-bold text-main">{{ course.title }}</div>
+                  <small class="text-muted">{{ course.category.name|default:'General' }} &bull; {{ course.duration_hours }} Hours</small>
+                </div>
+              </div>
+            </td>
+            <td class="small fw-semibold">{{ course.instructor.get_full_name|default:course.instructor.username }}</td>
+            <td>
+              <span class="badge {% if course.delivery_mode == 'ONLINE' %}badge-online{% elif course.delivery_mode == 'OFFLINE' %}badge-offline{% else %}badge-hybrid{% endif %} small">
+                {{ course.get_delivery_mode_display }}
+              </span>
+            </td>
+            <td>
+              {% if course.is_free or course.price == 0 %}
+                <span class="badge bg-success">FREE</span>
+              {% else %}
+                <span class="fw-bold text-primary">₹{{ course.effective_price }}</span>
+              {% endif %}
+            </td>
+            <td><span class="badge bg-secondary-subtle text-secondary">{{ course.total_enrolled_count }} enrolled</span></td>
+            <td>
+              {% if course.is_featured %}
+                <span class="badge bg-warning text-dark"><i class="bi bi-star-fill"></i> Featured</span>
+              {% endif %}
+              {% if course.is_published %}
+                <span class="badge bg-success">Published</span>
+              {% else %}
+                <span class="badge bg-secondary">Draft</span>
+              {% endif %}
+            </td>
+            <td class="text-end">
+              <form method="POST" class="d-inline">
+                {% csrf_token %}
+                <input type="hidden" name="course_id" value="{{ course.id }}">
+                <input type="hidden" name="action" value="toggle_featured">
+                <button type="submit" class="btn btn-sm btn-outline-warning" title="Toggle Featured">
+                  <i class="bi bi-star"></i>
+                </button>
+              </form>
+              <form method="POST" class="d-inline">
+                {% csrf_token %}
+                <input type="hidden" name="course_id" value="{{ course.id }}">
+                <input type="hidden" name="action" value="toggle_published">
+                <button type="submit" class="btn btn-sm btn-outline-primary" title="Toggle Publish">
+                  {% if course.is_published %}Unpublish{% else %}Publish{% endif %}
+                </button>
+              </form>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="text-center text-muted py-4">No courses created yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

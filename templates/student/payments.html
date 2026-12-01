@@ -1,0 +1,55 @@
+{% extends 'portal_base.html' %}
+
+{% block title %}Payments & Receipts - Student Portal{% endblock %}
+{% block page_title %}Billing, Payments & Invoices{% endblock %}
+{% block page_subtitle %}Review your transaction history and download official GST invoices{% endblock %}
+
+{% block portal_content %}
+<div class="card shadow-sm overflow-hidden mb-4">
+  <div class="card-header bg-transparent">
+    <h6 class="fw-bold mb-0 text-main"><i class="bi bi-receipt text-primary me-2"></i> Payment History</h6>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle table-custom mb-0">
+      <thead>
+        <tr>
+          <th>Order Reference</th>
+          <th>Purpose / Item</th>
+          <th>Amount</th>
+          <th>Razorpay ID</th>
+          <th>Status</th>
+          <th>Date</th>
+          <th class="text-end">Invoice</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in payments %}
+          <tr>
+            <td><code>{{ p.order_id }}</code></td>
+            <td class="fw-semibold text-main">{{ p.course.title|default:p.get_purpose_display }}</td>
+            <td class="fw-bold text-success">₹{{ p.amount }}</td>
+            <td class="small text-muted">{{ p.razorpay_payment_id|default:'N/A' }}</td>
+            <td>
+              {% if p.status == 'SUCCESS' %}
+                <span class="badge bg-success">PAID</span>
+              {% else %}
+                <span class="badge bg-secondary">{{ p.get_status_display }}</span>
+              {% endif %}
+            </td>
+            <td class="small text-muted">{{ p.created_at|date:"d M Y, H:i" }}</td>
+            <td class="text-end">
+              {% if p.invoice %}
+                <a href="{% url 'view_invoice' p.invoice.invoice_number %}" target="_blank" class="btn btn-sm btn-outline-primary">
+                  <i class="bi bi-download me-1"></i> Invoice
+                </a>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="text-center text-muted py-4">No payment transactions recorded.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

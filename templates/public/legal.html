@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ doc_title }} - {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="container py-5" style="max-width: 860px;">
+  <div class="card p-4 p-md-5 shadow-sm">
+    <h2 class="fw-bold mb-3">{{ doc_title }}</h2>
+    {% if doc_type == 'privacy' %}
+      <p class="small text-muted">Effective Date: 2026 &bull; Applicable across all {{ SITE_NAME }} tenant campuses.</p>
+      <h6 class="fw-bold mt-3">1. Data Isolation &amp; Student Privacy</h6>
+      <p class="small">Student academic records, attendance logs, live stream consent logs, examination transcripts, and uploaded vault documents are strictly tenant-isolated and role-protected.</p>
+      <h6 class="fw-bold mt-3">2. Signed Media &amp; Secure Downloads</h6>
+      <p class="small">Video streams and academic documents use short-lived signed tokens and authenticated ownership checks. Never share personal access credentials or tokens.</p>
+      <h6 class="fw-bold mt-3">3. Data Export &amp; Account Deletion Rights</h6>
+      <p class="small">Authenticated users may export their personal data JSON or request account review anytime via the <a href="{% url 'privacy_center' %}">Privacy Center</a>.</p>
+    {% else %}
+      <p class="small text-muted">Version 5.0 Platform Terms &amp; Acceptable Educational Use.</p>
+      <h6 class="fw-bold mt-3">1. Authorized Academic Access</h6>
+      <p class="small">Accounts, QR Digital ID Cards, and examination sessions are personal to the registered student, parent, faculty member, or administrator.</p>
+      <h6 class="fw-bold mt-3">2. Payment &amp; Refund Governance</h6>
+      <p class="small">All fees and bookstore payments processed through Razorpay undergo server-side signature verification and tax invoicing in compliance with institutional policies.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,111 @@
+{% extends 'portal_base.html' %}
+
+{% block title %}Teacher Portal Dashboard - {{ SITE_NAME|default:'EduSphere LMS Pro' }}{% endblock %}
+{% block page_title %}Instructor Academic Workspace{% endblock %}
+{% block page_subtitle %}Manage your native live broadcasts, curriculum, grading, PTMs &amp; attendance{% endblock %}
+
+{% block portal_content %}
+<div class="responsive-kpi-grid mb-4">
+  <div class="card stat-card shadow-sm">
+    <div class="d-flex justify-content-between align-items-center">
+      <div>
+        <span class="text-muted small fw-semibold">My Courses</span>
+        <h3 class="fw-bold my-1 text-main">{{ courses_count }}</h3>
+        <span class="text-muted small">Curriculum active</span>
+      </div>
+      <div class="stat-icon stat-icon-blue"><i class="bi bi-book-fill" aria-hidden="true"></i></div>
+    </div>
+  </div>
+
+  <div class="card stat-card shadow-sm">
+    <div class="d-flex justify-content-between align-items-center">
+      <div>
+        <span class="text-muted small fw-semibold">Enrolled Students</span>
+        <h3 class="fw-bold my-1 text-success">{{ total_students }}</h3>
+        <span class="text-muted small">Across your batches</span>
+      </div>
+      <div class="stat-icon stat-icon-green"><i class="bi bi-people-fill" aria-hidden="true"></i></div>
+    </div>
+  </div>
+
+  <div class="card stat-card shadow-sm">
+    <div class="d-flex justify-content-between align-items-center">
+      <div>
+        <span class="text-muted small fw-semibold">Upcoming Lectures</span>
+        <h3 class="fw-bold my-1 text-warning">{{ upcoming_lectures.count }}</h3>
+        <span class="text-muted small">Interactive sessions</span>
+      </div>
+      <div class="stat-icon stat-icon-amber"><i class="bi bi-broadcast" aria-hidden="true"></i></div>
+    </div>
+  </div>
+
+  <div class="card stat-card shadow-sm">
+    <div class="d-flex justify-content-between align-items-center">
+      <div>
+        <span class="text-muted small fw-semibold">Pending Grading</span>
+        <h3 class="fw-bold my-1 text-danger">{{ pending_submissions }}</h3>
+        <span class="text-muted small">Submissions waiting</span>
+      </div>
+      <div class="stat-icon stat-icon-rose"><i class="bi bi-journal-check" aria-hidden="true"></i></div>
+    </div>
+  </div>
+</div>
+
+<!-- Touch-Friendly Instructor Quick Actions -->
+<div class="d-flex flex-wrap gap-2 mb-4">
+  <a href="{% url 'live_studio' %}" class="btn btn-sm btn-danger"><i class="bi bi-broadcast me-1" aria-hidden="true"></i> Start Live Lecture</a>
+  <a href="{% url 'teacher_videos' %}" class="btn btn-sm btn-primary"><i class="bi bi-film me-1" aria-hidden="true"></i> Upload Lecture VOD</a>
+  <a href="{% url 'teacher_attendance' %}" class="btn btn-sm btn-outline-success"><i class="bi bi-qr-code-scan me-1" aria-hidden="true"></i> Take Attendance</a>
+  <a href="{% url 'teacher_assignments' %}" class="btn btn-sm btn-outline-warning text-dark"><i class="bi bi-journal-plus me-1" aria-hidden="true"></i> Review Assignments</a>
+  <a href="{% url 'ptm_portal' %}" class="btn btn-sm btn-outline-info"><i class="bi bi-calendar2-heart me-1" aria-hidden="true"></i> PTM Slots</a>
+  <a href="{% url 'labs_portal' %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pc-display-horizontal me-1" aria-hidden="true"></i> Lab Records</a>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card p-3 p-md-4 shadow-sm h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0 text-main"><i class="bi bi-camera-video text-danger me-2" aria-hidden="true"></i> Upcoming Live Lectures</h6>
+        <a href="{% url 'teacher_live_classes' %}" class="small text-decoration-none">Schedule Class</a>
+      </div>
+      <ul class="list-group list-group-flush">
+        {% for lc in upcoming_lectures %}
+          <li class="list-group-item d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 py-3 px-0">
+            <div>
+              <div class="fw-bold text-main small">{{ lc.title }}</div>
+              <div class="text-muted small">{{ lc.course.title }} &bull; {{ lc.scheduled_at|date:"d M Y, H:i" }}</div>
+            </div>
+            <a href="{% url 'live_studio_room' lc.room_name %}" class="btn btn-sm btn-danger btn-mobile-block">
+              <i class="bi bi-broadcast me-1" aria-hidden="true"></i> Open Studio
+            </a>
+          </li>
+        {% empty %}
+          <li class="list-group-item text-muted py-3 px-0">No upcoming live classes scheduled.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card p-3 p-md-4 shadow-sm h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0 text-main"><i class="bi bi-book text-primary me-2" aria-hidden="true"></i> My Active Courses</h6>
+        <a href="{% url 'teacher_courses' %}" class="small text-decoration-none">Manage All</a>
+      </div>
+      <ul class="list-group list-group-flush">
+        {% for c in courses %}
+          <li class="list-group-item d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 py-3 px-0">
+            <div>
+              <div class="fw-bold text-main small">{{ c.title }}</div>
+              <div class="text-muted small">{{ c.get_delivery_mode_display }} &bull; {{ c.sections.count }} sections &bull; {{ c.total_lessons_count }} lessons</div>
+            </div>
+            <a href="{% url 'teacher_course_manage' c.id %}" class="btn btn-sm btn-outline-primary btn-mobile-block">Edit Content</a>
+          </li>
+        {% empty %}
+          <li class="list-group-item text-muted py-3 px-0">No courses created yet.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

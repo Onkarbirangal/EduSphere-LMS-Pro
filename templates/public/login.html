@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+
+{% block title %}Sign In - EduSphere LMS Pro{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+      <div class="card shadow-lg border-0 overflow-hidden" style="border-radius: 16px;">
+        <div class="bg-primary text-white p-4 text-center">
+          <i class="bi bi-shield-lock-fill display-4 mb-2"></i>
+          <h4 class="fw-bold mb-1">Welcome Back</h4>
+          <p class="small text-white-50 mb-0">Sign in to your EduSphere LMS account</p>
+        </div>
+        <div class="card-body p-4 p-md-5">
+          <form method="POST" action="{% url 'login' %}">
+            {% csrf_token %}
+            
+            <div class="mb-3">
+              <label class="form-label fw-semibold small text-muted">Username</label>
+              <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-person"></i></span>
+                <input type="text" name="username" class="form-control" placeholder="Enter username" required autofocus>
+              </div>
+            </div>
+
+            <div class="mb-4">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <label class="form-label fw-semibold small text-muted mb-0">Password</label>
+                <a href="{% url 'forgot_password' %}" class="small text-decoration-none">Forgot password?</a>
+              </div>
+              <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-key"></i></span>
+                <input type="password" name="password" class="form-control" placeholder="Enter your password" required>
+              </div>
+            </div>
+
+            <div class="d-grid mb-3">
+              <button type="submit" class="btn btn-primary btn-lg shadow-sm">
+                <i class="bi bi-box-arrow-in-right me-2"></i> Sign In to Portal
+              </button>
+            </div>
+          </form>
+
+          <div class="alert alert-secondary p-2 small mt-3 text-center mb-0">
+            <strong>Quick Demo Credentials:</strong><br>
+            Superadmin: <code>admin</code> / <code>admin123</code><br>
+            Teacher: <code>teacher</code> / <code>teacher123</code><br>
+            Student: <code>student</code> / <code>student123</code>
+          </div>
+
+          <div class="text-center mt-4 text-muted small">
+            Don't have an account? <a href="{% url 'register' %}" class="fw-bold text-primary">Create an account</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

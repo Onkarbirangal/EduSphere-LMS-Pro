@@ -1,0 +1,103 @@
+{% extends 'portal_base.html' %}
+
+{% block title %}Examinations - Student Portal{% endblock %}
+{% block page_title %}Online Examination Platform{% endblock %}
+{% block page_subtitle %}Take scheduled academic assessments, quizzes, and review your evaluated scorecards{% endblock %}
+
+{% block portal_content %}
+<div class="row g-4 mb-4">
+  <div class="col-12">
+    <div class="card shadow-sm overflow-hidden">
+      <div class="card-header bg-transparent">
+        <h6 class="fw-bold mb-0 text-main"><i class="bi bi-pencil-square text-primary me-2"></i> Available Course Examinations</h6>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle table-custom mb-0">
+          <thead>
+            <tr>
+              <th>Exam Title</th>
+              <th>Course</th>
+              <th>Total Marks</th>
+              <th>Passing Marks</th>
+              <th>Duration</th>
+              <th>Attempt Policy</th>
+              <th class="text-end">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for exam in examinations %}
+              <tr>
+                <td>
+                  <div class="fw-bold text-main">{{ exam.title }}</div>
+                  <small class="text-muted">{{ exam.instructions|truncatechars:35 }}</small>
+                </td>
+                <td class="small">{{ exam.course.title }}</td>
+                <td class="fw-bold text-main">{{ exam.total_marks }}</td>
+                <td class="text-success">{{ exam.passing_marks }}</td>
+                <td class="small">{{ exam.duration_minutes }} Mins</td>
+                <td class="small text-muted">Max {{ exam.max_attempts }} attempt{{ exam.max_attempts|pluralize }}</td>
+                <td class="text-end">
+                  <a href="{% url 'student_take_exam' exam.id %}" class="btn btn-sm btn-primary px-3">
+                    <i class="bi bi-pencil me-1"></i> Start Exam
+                  </a>
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="7" class="text-center text-muted py-4">No exams scheduled for your courses.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Past Exam Results -->
+  <div class="col-12">
+    <div class="card shadow-sm overflow-hidden">
+      <div class="card-header bg-transparent">
+        <h6 class="fw-bold mb-0 text-main"><i class="bi bi-clipboard-data text-success me-2"></i> My Past Exam Results & Scorecards</h6>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle table-custom mb-0">
+          <thead>
+            <tr>
+              <th>Exam Name</th>
+              <th>Attempt #</th>
+              <th>Score</th>
+              <th>Percentage</th>
+              <th>Result</th>
+              <th>Submitted At</th>
+              <th class="text-end">Review</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for att in past_attempts %}
+              <tr>
+                <td class="fw-bold text-main">{{ att.examination.title }}</td>
+                <td class="small">#{{ att.attempt_number }}</td>
+                <td class="fw-bold">{{ att.total_score }} / {{ att.examination.total_marks }}</td>
+                <td>{{ att.percentage }}%</td>
+                <td>
+                  {% if att.is_passed %}
+                    <span class="badge bg-success">PASSED</span>
+                  {% else %}
+                    <span class="badge bg-danger">FAILED</span>
+                  {% endif %}
+                </td>
+                <td class="small text-muted">{{ att.submitted_at|date:"d M Y, H:i" }}</td>
+                <td class="text-end">
+                  <a href="{% url 'student_exam_result' att.id %}" class="btn btn-sm btn-outline-primary">
+                    <i class="bi bi-eye me-1"></i> View Scorecard
+                  </a>
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="7" class="text-center text-muted py-4">You have not completed any exams yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,104 @@
+{% extends 'portal_base.html' %}
+
+{% block title %}Developer & Integration Center - {{ SITE_NAME }}{% endblock %}
+{% block page_title %}Platform Developer &amp; Integration Center{% endblock %}
+{% block page_subtitle %}Scoped API Keys, Outgoing Webhooks &amp; Masked External Provider Health Diagnostics{% endblock %}
+
+{% block portal_content %}
+{% if generated_plain_key %}
+<div class="alert alert-success shadow-sm mb-4">
+  <h6 class="fw-bold mb-1"><i class="bi bi-key-fill me-2" aria-hidden="true"></i> Copy Your Scoped API Key Now (Displayed Once)</h6>
+  <code class="user-select-all fs-6">{{ generated_plain_key }}</code>
+</div>
+{% endif %}
+
+<div class="card p-3 p-md-4 shadow-sm mb-4">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <h6 class="fw-bold mb-0"><i class="bi bi-hdd-network text-primary me-2" aria-hidden="true"></i> Connected Provider Health (Secrets Masked)</h6>
+    <span class="badge {% if cache_ok %}bg-success{% else %}bg-warning text-dark{% endif %}">Cache Ping: {% if cache_ok %}OK{% else %}Degraded{% endif %}</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-sm table-hover align-middle">
+      <thead><tr><th>Integration</th><th>Configuration Status</th><th>Runtime Mode</th></tr></thead>
+      <tbody>
+        {% for p in provider_matrix %}
+        <tr>
+          <td class="small fw-semibold">{{ p.name }}</td>
+          <td class="small"><code>{{ p.status }}</code></td>
+          <td class="small text-muted">{{ p.mode }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card p-3 p-md-4 shadow-sm h-100">
+      <h6 class="fw-bold mb-3"><i class="bi bi-key text-warning me-2" aria-hidden="true"></i> Scoped API Key Management</h6>
+      <form method="POST" class="row g-2 mb-3">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="create_api_key">
+        <div class="col-sm-5"><input type="text" name="name" class="form-control form-control-sm" placeholder="Key Name e.g. BI Sync" required></div>
+        <div class="col-sm-5"><input type="text" name="scopes" class="form-control form-control-sm" value="read:courses,read:reports"></div>
+        <div class="col-sm-2"><button type="submit" class="btn btn-sm btn-primary w-100">Issue</button></div>
+      </form>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle">
+          <thead><tr><th>Name</th><th>Prefix</th><th>Scopes</th><th>Action</th></tr></thead>
+          <tbody>
+            {% for k in api_keys %}
+            <tr>
+              <td class="small fw-semibold">{{ k.name }}</td>
+              <td class="small"><code>{{ k.key_prefix }}...</code></td>
+              <td class="small text-muted">{{ k.scopes }}</td>
+              <td>
+                {% if k.is_active %}
+                <form method="POST">{% csrf_token %}<input type="hidden" name="action" value="revoke_api_key"><input type="hidden" name="key_id" value="{{ k.id }}"><button class="btn btn-sm btn-outline-danger">Revoke</button></form>
+                {% else %}
+                <span class="badge bg-secondary">Revoked</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="text-center text-muted small">No partner API keys issued yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card p-3 p-md-4 shadow-sm h-100">
+      <h6 class="fw-bold mb-3"><i class="bi bi-broadcast-pin text-success me-2" aria-hidden="true"></i> Outgoing Webhooks &amp; Retries</h6>
+      <form method="POST" class="row g-2 mb-3">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="create_webhook">
+        <div class="col-sm-4"><input type="text" name="name" class="form-control form-control-sm" placeholder="ERP Webhook" required></div>
+        <div class="col-sm-5"><input type="url" name="target_url" class="form-control form-control-sm" placeholder="https://example.org/hook" required></div>
+        <div class="col-sm-3"><button type="submit" class="btn btn-sm btn-success w-100">Add Hook</button></div>
+      </form>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle">
+          <thead><tr><th>Endpoint</th><th>Event</th><th>Retry</th></tr></thead>
+          <tbody>
+            {% for w in webhooks %}
+            <tr>
+              <td class="small fw-semibold">{{ w.name }}<div class="text-muted text-truncate" style="max-width:180px;">{{ w.target_url }}</div></td>
+              <td class="small"><code>{{ w.subscribed_event }}</code></td>
+              <td>
+                <form method="POST">{% csrf_token %}<input type="hidden" name="action" value="retry_webhook"><input type="hidden" name="endpoint_id" value="{{ w.id }}"><button class="btn btn-sm btn-outline-primary">Test / Retry</button></form>
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="3" class="text-center text-muted small">No webhooks registered yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

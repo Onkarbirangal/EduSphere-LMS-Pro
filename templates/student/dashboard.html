@@ -1,0 +1,177 @@
+{% extends 'portal_base.html' %}
+
+{% block title %}Student Dashboard - {{ SITE_NAME|default:'EduSphere LMS Pro' }}{% endblock %}
+{% block page_title %}{{ ui_labels.welcome_back|default:'Welcome back' }}, {{ user.first_name|default:user.username }}!{% endblock %}
+{% block page_subtitle %}Your responsive learning hub: live lectures, continue watching, assignments, exams &amp; progress{% endblock %}
+
+{% block portal_content %}
+<!-- Overview Stats Grid (1 col mobile -> 2 col tablet -> 4 col desktop) -->
+<div class="responsive-kpi-grid mb-4">
+  <div class="card stat-card shadow-sm">
+    <div class="d-flex justify-content-between align-items-center">
+      <div>
+        <span class="text-muted small fw-semibold">Enrolled Courses</span>
+        <h3 class="fw-bold my-1 text-main">{{ enrollments.count }}</h3>
+        <span class="text-success small"><i class="bi bi-mortarboard-fill" aria-hidden="true"></i> {{ avg_progress|default:0 }}% avg progress</span>
+      </div>
+      <div class="stat-icon stat-icon-blue"><i class="bi bi-book-half" aria-hidden="true"></i></div>
+    </div>
+  </div>
+
+  <div class="card stat-card shadow-sm">
+    <div class="d-flex justify-content-between align-items-center">
+      <div>
+        <span class="text-muted small fw-semibold">Upcoming Live Classes</span>
+        <h3 class="fw-bold my-1 text-danger">{{ upcoming_classes.count }}</h3>
+        <span class="text-muted small">Native WebRTC &amp; HLS</span>
+      </div>
+      <div class="stat-icon stat-icon-rose"><i class="bi bi-broadcast" aria-hidden="true"></i></div>
+    </div>
+  </div>
+
+  <div class="card stat-card shadow-sm">
+    <div class="d-flex justify-content-between align-items-center">
+      <div>
+        <span class="text-muted small fw-semibold">Exams &amp; Assignments</span>
+        <h3 class="fw-bold my-1 text-warning">{{ upcoming_exams.count }} / {{ pending_assignments.count }}</h3>
+        <span class="text-muted small">Tests &amp; homework due</span>
+      </div>
+      <div class="stat-icon stat-icon-amber"><i class="bi bi-patch-question-fill" aria-hidden="true"></i></div>
+    </div>
+  </div>
+
+  <div class="card stat-card shadow-sm">
+    <div class="d-flex justify-content-between align-items-center">
+      <div>
+        <span class="text-muted small fw-semibold">My Attendance</span>
+        <h3 class="fw-bold my-1 text-success">{{ attendance_rate }}%</h3>
+        <span class="text-muted small">Online &amp; Offline</span>
+      </div>
+      <div class="stat-icon stat-icon-green"><i class="bi bi-check-circle-fill" aria-hidden="true"></i></div>
+    </div>
+  </div>
+</div>
+
+<!-- Mobile-First Quick Action Bar -->
+<div class="d-flex flex-wrap gap-2 mb-4">
+  <a href="{% url 'watch_hub' %}" class="btn btn-sm btn-primary"><i class="bi bi-play-btn me-1" aria-hidden="true"></i> Watch Hub</a>
+  <a href="{% url 'document_center' %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-folder-check me-1" aria-hidden="true"></i> Documents</a>
+  <a href="{% url 'id_cards_portal' %}" class="btn btn-sm btn-outline-dark"><i class="bi bi-qr-code me-1" aria-hidden="true"></i> Digital QR ID</a>
+  <a href="{% url 'scholarships_portal' %}" class="btn btn-sm btn-outline-success"><i class="bi bi-award me-1" aria-hidden="true"></i> Scholarships</a>
+  <a href="{% url 'grievances_portal' %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-shield-exclamation me-1" aria-hidden="true"></i> Grievances</a>
+</div>
+
+<!-- Continue Learning, Continue Watching & Upcoming Live -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-8">
+    {% if continue_watching %}
+    <div class="card p-3 p-md-4 shadow-sm mb-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0 text-main"><i class="bi bi-collection-play-fill text-danger me-2" aria-hidden="true"></i> Continue Watching (VOD)</h6>
+        <a href="{% url 'watch_hub' %}" class="small text-decoration-none">Open Watch Hub</a>
+      </div>
+      <div class="row g-3">
+        {% for vp in continue_watching %}
+          <div class="col-md-4">
+            <a href="{% url 'watch_video' vp.video_asset.id %}" class="text-decoration-none">
+              <div class="p-3 border rounded h-100 bg-body-tertiary">
+                <div class="fw-bold text-main small text-truncate">{{ vp.video_asset.title }}</div>
+                <div class="text-muted small text-truncate mb-2">{{ vp.video_asset.course.title|default:'Recorded Lecture' }}</div>
+                <div class="progress" style="height: 6px;">
+                  <div class="progress-bar bg-danger" style="width: {{ vp.completed_percentage|default:25 }}%;"></div>
+                </div>
+                <div class="small text-primary mt-2 fw-semibold">Resume Lecture &rarr;</div>
+              </div>
+            </a>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="card p-3 p-md-4 shadow-sm">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0 text-main"><i class="bi bi-play-circle-fill text-primary me-2" aria-hidden="true"></i> In-Progress Enrolled Courses</h6>
+        <a href="{% url 'student_my_courses' %}" class="small text-decoration-none">View All</a>
+      </div>
+      <div class="d-flex flex-column gap-3">
+        {% for enr in enrollments %}
+          <div class="p-3 border rounded bg-body-tertiary">
+            <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-2">
+              <div class="d-flex gap-3 align-items-center min-width-0">
+                <img src="{{ enr.course.thumbnail_url }}" alt="{{ enr.course.title }}" loading="lazy" class="rounded flex-shrink-0" style="width: 68px; height: 48px; object-fit: cover;">
+                <div class="min-width-0">
+                  <h6 class="fw-bold mb-0 text-main text-truncate">{{ enr.course.title }}</h6>
+                  <small class="text-muted">{{ enr.course.category.name|default:'General' }} &bull; {{ enr.course.duration_hours }} Hours</small>
+                </div>
+              </div>
+              <a href="{% url 'student_course_player' enr.course.slug %}" class="btn btn-sm btn-primary px-3 btn-mobile-block">
+                Continue <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
+              </a>
+            </div>
+            <div class="d-flex align-items-center gap-3">
+              <div class="progress flex-grow-1" style="height: 6px;">
+                <div class="progress-bar bg-primary" role="progressbar" style="width: {{ enr.completion_percentage }}%;" aria-valuenow="{{ enr.completion_percentage }}" aria-valuemin="0" aria-valuemax="100"></div>
+              </div>
+              <span class="small fw-semibold text-muted">{{ enr.completion_percentage }}%</span>
+            </div>
+          </div>
+        {% empty %}
+          <div class="empty-state">
+            <p class="text-muted mb-2">You have not enrolled in any course yet.</p>
+            <a href="{% url 'course_catalog' %}" class="btn btn-sm btn-outline-primary">Browse Catalog</a>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4 d-flex flex-column gap-4">
+    <div class="card p-3 p-md-4 shadow-sm">
+      <h6 class="fw-bold mb-3 text-main"><i class="bi bi-broadcast text-danger me-2" aria-hidden="true"></i> Upcoming Live Classes</h6>
+      <ul class="list-group list-group-flush">
+        {% for lc in upcoming_classes %}
+          <li class="list-group-item px-0 py-3">
+            <div class="fw-bold text-main small">{{ lc.title }}</div>
+            <div class="text-muted small mb-2">{{ lc.course.title }}</div>
+            <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
+              <span class="badge bg-danger-subtle text-danger small"><i class="bi bi-clock me-1" aria-hidden="true"></i> {{ lc.scheduled_at|date:"d M, H:i" }}</span>
+              <a href="{% url 'live_watch_room' lc.room_name %}" class="btn btn-sm btn-outline-danger">Watch In App</a>
+            </div>
+          </li>
+        {% empty %}
+          <li class="list-group-item px-0 py-3 text-muted small">No live classes scheduled right now.</li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div class="card p-3 p-md-4 shadow-sm">
+      <h6 class="fw-bold mb-3 text-main"><i class="bi bi-receipt text-success me-2" aria-hidden="true"></i> Offline Study Note &amp; Payments</h6>
+      <div class="mb-3">
+        <label for="offlineNoteInput" class="form-label small fw-semibold">Quick Offline Study Note (auto-syncs)</label>
+        <div class="input-group input-group-sm">
+          <input type="text" id="offlineNoteInput" class="form-control" placeholder="Write revision note...">
+          <button type="button" class="btn btn-outline-primary" id="saveOfflineNoteBtn">Save</button>
+        </div>
+      </div>
+      <div class="small text-muted border-top pt-2">
+        Recent Payments: <strong>{{ recent_payments|length }}</strong> &bull;
+        <a href="{% url 'student_payments' %}" class="text-decoration-none">View Receipts</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('saveOfflineNoteBtn')?.addEventListener('click', () => {
+  const input = document.getElementById('offlineNoteInput');
+  const val = (input?.value || '').trim();
+  if (!val) return;
+  window.EduSphereUI.saveOfflineNote('Student Quick Note', val);
+  input.value = '';
+  window.EduSphereUI.toast('Study note saved cleanly!', 'success');
+});
+</script>
+{% endblock %}

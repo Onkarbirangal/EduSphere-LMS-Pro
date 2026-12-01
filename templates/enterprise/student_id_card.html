@@ -1,0 +1,29 @@
+{% extends 'portal_base.html' %}
+
+{% block title %}Digital QR Student ID Card - EduSphere LMS Pro{% endblock %}
+{% block page_title %}Official Digital Student ID Card{% endblock %}
+{% block page_subtitle %}Verifiable QR Attendance & Campus Access Identification{% endblock %}
+
+{% block portal_content %}
+<div class="d-flex justify-content-center py-4">
+  <div class="card shadow-lg border-0 overflow-hidden" style="max-width: 420px; width: 100%; border-radius: 16px;">
+    <div class="bg-primary text-white p-4 text-center">
+      <h5 class="fw-bold mb-0">{{ active_institute.name|default:"EduSphere LMS Pro" }}</h5>
+      <div class="small opacity-75">OFFICIAL STUDENT IDENTITY CARD</div>
+    </div>
+    <div class="card-body text-center p-4">
+      <img src="{{ user.avatar_url }}" class="rounded-circle border border-3 border-primary mb-3" style="width: 92px; height: 92px; object-fit: cover;">
+      <h4 class="fw-bold mb-0">{{ user.get_full_name|default:user.username }}</h4>
+      <div class="text-muted small mb-3">{{ user.email }}</div>
+
+      <div class="row text-start bg-body-tertiary rounded p-3 small mb-3">
+        <div class="col-6 mb-2"><strong>Roll Number:</strong><br>{{ student_profile.roll_number|default:"N/A" }}</div>
+        <div class="col-6 mb-2"><strong>Blood Group:</strong><br>{{ student_profile.blood_group|default:"O+" }}</div>
+        <div class="col-12"><strong>QR Identity Token:</strong><br><code class="small">{{ student_profile.qr_token|default:user.id }}</code></div>
+      </div>
+
+      <button onclick="window.print()" class="btn btn-outline-primary btn-sm"><i class="bi bi-printer me-1"></i> Print / Save ID Card</button>
+    </div>
+  </div>
+</div>
+{% endblock %}

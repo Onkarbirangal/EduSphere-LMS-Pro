@@ -1,0 +1,108 @@
+{% extends 'portal_base.html' %}
+
+{% block title %}HR & Payroll - EduSphere LMS Pro{% endblock %}
+{% block page_title %}HR, Staff & Teacher Payroll Portal{% endblock %}
+{% block page_subtitle %}Departments, Shift Schedules, Payroll Disbursement, Payslip PDFs & Performance Reviews{% endblock %}
+
+{% block portal_content %}
+<div class="row g-4 mb-4">
+  <div class="col-lg-5">
+    <div class="card shadow-sm p-4 mb-3">
+      <h6 class="fw-bold mb-3"><i class="bi bi-cash-coin text-success me-1"></i> Generate Salary & Payslip</h6>
+      <form method="POST">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="create_payroll">
+        <div class="mb-2">
+          <select name="employee_id" class="form-select form-select-sm" required>
+            {% for u in all_staff_users %}<option value="{{ u.id }}">{{ u.get_full_name|default:u.username }} ({{ u.get_role_display }})</option>{% endfor %}
+          </select>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-6"><input type="number" name="month" min="1" max="12" value="12" class="form-control form-control-sm" placeholder="Month"></div>
+          <div class="col-6"><input type="number" name="year" value="2026" class="form-control form-control-sm" placeholder="Year"></div>
+        </div>
+        <div class="row g-2 mb-3">
+          <div class="col-6"><input type="number" step="0.01" name="basic_pay" value="45000" class="form-control form-control-sm" placeholder="Basic Pay"></div>
+          <div class="col-6"><input type="number" step="0.01" name="allowances" value="6000" class="form-control form-control-sm" placeholder="Allowances"></div>
+          <div class="col-6"><input type="number" step="0.01" name="incentives" value="3000" class="form-control form-control-sm" placeholder="Incentives"></div>
+          <div class="col-6"><input type="number" step="0.01" name="deductions" value="2000" class="form-control form-control-sm" placeholder="Deductions"></div>
+        </div>
+        <button class="btn btn-primary btn-sm w-100" type="submit">Process Payroll & Generate PDF</button>
+      </form>
+    </div>
+
+    <div class="card shadow-sm p-4">
+      <h6 class="fw-bold mb-2">Departments ({{ departments|length }})</h6>
+      <form method="POST" class="d-flex gap-2 mb-3">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="create_department">
+        <input type="text" name="name" class="form-control form-control-sm" placeholder="Department Name" required>
+        <button class="btn btn-outline-primary btn-sm" type="submit">Add</button>
+      </form>
+      <div class="d-flex flex-wrap gap-2">
+        {% for d in departments %}<span class="badge bg-primary-subtle text-primary">{{ d.name }}</span>{% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card shadow-sm p-4">
+      <h6 class="fw-bold mb-3">Payroll & Payslip Ledger</h6>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle small">
+          <thead><tr><th>Employee</th><th>Period</th><th>Net Salary</th><th>Status</th><th>Payslip</th></tr></thead>
+          <tbody>
+            {% for p in payrolls %}
+              <tr>
+                <td class="fw-semibold">{{ p.employee.get_full_name|default:p.employee.username }}</td>
+                <td>{{ p.month }}/{{ p.year }}</td>
+                <td class="fw-bold text-success">₹{{ p.net_salary }}</td>
+                <td><span class="badge bg-success">{{ p.get_status_display }}</span></td>
+                <td><a href="{% url 'download_payslip_pdf' p.id %}" class="btn btn-outline-danger btn-sm"><i class="bi bi-file-pdf me-1"></i> PDF</a></td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="text-center text-muted">No payroll records generated yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card shadow-sm p-4 mt-4">
+      <h6 class="fw-bold mb-3"><i class="bi bi-calendar2-minus text-warning me-1"></i> Faculty Leave Requests &amp; Substitute Allocation</h6>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle">
+          <thead><tr><th>Faculty</th><th>Dates &amp; Type</th><th>Status / Substitute</th><th>Review</th></tr></thead>
+          <tbody>
+            {% for lr in leave_requests %}
+            <tr>
+              <td class="small fw-semibold">{{ lr.user.get_full_name|default:lr.user.username }}</td>
+              <td class="small">{{ lr.start_date }} to {{ lr.end_date }} ({{ lr.get_leave_type_display }})</td>
+              <td>
+                <span class="badge {% if lr.status == 'APPROVED' %}bg-success{% elif lr.status == 'REJECTED' %}bg-danger{% else %}bg-warning text-dark{% endif %}">{{ lr.get_status_display }}</span>
+                {% if lr.substitute_teacher %}<div class="small text-muted">Sub: {{ lr.substitute_teacher.username }}</div>{% endif %}
+              </td>
+              <td>
+                <form method="POST" class="d-flex gap-1 flex-wrap">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="decide_leave">
+                  <input type="hidden" name="leave_id" value="{{ lr.id }}">
+                  <select name="substitute_teacher_id" class="form-select form-select-sm" style="width:130px;">
+                    <option value="">No Substitute</option>
+                    {% for t in teachers_pool %}<option value="{{ t.id }}">{{ t.get_full_name|default:t.username }}</option>{% endfor %}
+                  </select>
+                  <button name="status" value="APPROVED" class="btn btn-sm btn-outline-success">Approve</button>
+                  <button name="status" value="REJECTED" class="btn btn-sm btn-outline-danger">Reject</button>
+                </form>
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="text-center text-muted small">No pending faculty leave requests.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

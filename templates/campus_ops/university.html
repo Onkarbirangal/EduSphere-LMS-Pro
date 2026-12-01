@@ -1,0 +1,118 @@
+{% extends 'portal_base.html' %}
+
+{% block title %}University, NEP/CBCS &amp; Accreditation - {{ SITE_NAME }}{% endblock %}
+{% block page_title %}University Governance, NEP 2020 / CBCS &amp; Accreditation{% endblock %}
+{% block page_subtitle %}Affiliations, NAAC/NBA Evidence Vault, Credit Programs, Research &amp; Viva Evaluations{% endblock %}
+
+{% block portal_content %}
+<div class="row g-4">
+  <div class="col-lg-5 d-flex flex-column gap-4">
+    {% if is_admin %}
+    <div class="card p-3 p-md-4 shadow-sm">
+      <h6 class="fw-bold mb-3"><i class="bi bi-building-check text-primary me-2" aria-hidden="true"></i> University Affiliation &amp; Accreditation</h6>
+      <form method="POST" enctype="multipart/form-data" class="row g-2">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="add_affiliation">
+        <div class="col-12"><input type="text" name="university_name" class="form-control form-control-sm" placeholder="Affiliated University Name" required></div>
+        <div class="col-4"><input type="text" name="accreditation_body" class="form-control form-control-sm" value="NAAC"></div>
+        <div class="col-4"><input type="text" name="accreditation_grade" class="form-control form-control-sm" value="A+"></div>
+        <div class="col-4"><input type="date" name="valid_until" class="form-control form-control-sm"></div>
+        <div class="col-12"><input type="file" name="evidence_document" class="form-control form-control-sm"></div>
+        <div class="col-12"><button type="submit" class="btn btn-sm btn-primary w-100">Save Accreditation Record</button></div>
+      </form>
+    </div>
+
+    <div class="card p-3 p-md-4 shadow-sm">
+      <h6 class="fw-bold mb-3"><i class="bi bi-diagram-3 text-success me-2" aria-hidden="true"></i> Add NEP 2020 / CBCS Program</h6>
+      <form method="POST" class="row g-2">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="add_program">
+        <div class="col-8"><input type="text" name="name" class="form-control form-control-sm" placeholder="Program Name e.g. B.Tech AI" required></div>
+        <div class="col-4"><input type="text" name="code" class="form-control form-control-sm" placeholder="BTECH-AI"></div>
+        <div class="col-6">
+          <select name="framework" class="form-select form-select-sm">
+            {% for v, l in frameworks %}<option value="{{ v }}">{{ l }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="col-3"><input type="number" name="total_credits" class="form-control form-control-sm" value="160" title="Total Credits"></div>
+        <div class="col-3"><input type="number" name="total_seats" class="form-control form-control-sm" value="120" title="Total Seats"></div>
+        <div class="col-12"><button type="submit" class="btn btn-sm btn-success w-100">Create Academic Program</button></div>
+      </form>
+    </div>
+    {% endif %}
+
+    <div class="card p-3 p-md-4 shadow-sm">
+      <h6 class="fw-bold mb-3"><i class="bi bi-journal-code text-info me-2" aria-hidden="true"></i> Log Research, Internship or Viva Record</h6>
+      <form method="POST" class="row g-2">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="submit_research">
+        <div class="col-12"><select name="record_type" class="form-select form-select-sm">{% for v, l in record_types %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div>
+        <div class="col-12"><input type="text" name="title" class="form-control form-control-sm" placeholder="Project / Paper / Internship Title" required></div>
+        <div class="col-8"><input type="text" name="organization_or_journal" class="form-control form-control-sm" placeholder="Company / Journal / Lab"></div>
+        <div class="col-4"><input type="number" step="0.5" name="credits_earned" class="form-control form-control-sm" value="4.0"></div>
+        <div class="col-12"><button type="submit" class="btn btn-sm btn-outline-primary w-100">Submit Academic Record</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-7 d-flex flex-column gap-4">
+    <div class="card p-3 p-md-4 shadow-sm">
+      <h6 class="fw-bold mb-3">Affiliations &amp; NEP/CBCS Programs</h6>
+      {% for af in affiliations %}
+        <div class="border rounded p-2 mb-2 bg-body-tertiary d-flex justify-content-between align-items-center small">
+          <div><strong>{{ af.university_name }}</strong> ({{ af.affiliation_code }})</div>
+          <span class="badge bg-success">{{ af.accreditation_body }} {{ af.accreditation_grade }}</span>
+        </div>
+      {% endfor %}
+      <div class="table-responsive mt-2">
+        <table class="table table-sm align-middle">
+          <thead><tr><th>Program</th><th>Framework</th><th>Credits</th><th>Seats</th></tr></thead>
+          <tbody>
+            {% for p in programs %}
+            <tr>
+              <td class="small fw-semibold">{{ p.name }} ({{ p.code }})</td>
+              <td><span class="badge bg-primary-subtle text-primary">{{ p.get_framework_display }}</span></td>
+              <td class="small">{{ p.total_credits }}</td>
+              <td class="small">{{ p.total_seats }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="text-center text-muted small">No NEP/CBCS programs defined yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card p-3 p-md-4 shadow-sm">
+      <h6 class="fw-bold mb-3">Research, Capstone &amp; Viva Evaluations</h6>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle">
+          <thead><tr><th>Student</th><th>Title</th><th>Type</th><th>Grade</th></tr></thead>
+          <tbody>
+            {% for r in research_records %}
+            <tr>
+              <td class="small fw-semibold">{{ r.student.username }}</td>
+              <td class="small">{{ r.title }} ({{ r.credits_earned }} Cr)</td>
+              <td class="small">{{ r.get_record_type_display }}</td>
+              <td class="small">
+                {% if is_mentor_or_admin and not r.is_verified %}
+                <form method="POST" class="d-flex gap-1">
+                  {% csrf_token %}<input type="hidden" name="action" value="verify_research"><input type="hidden" name="rec_id" value="{{ r.id }}">
+                  <input type="text" name="score_or_grade" value="A+" class="form-control form-control-sm" style="width:60px;">
+                  <button class="btn btn-sm btn-outline-success">Verify</button>
+                </form>
+                {% else %}
+                  <span class="badge {% if r.is_verified %}bg-success{% else %}bg-warning text-dark{% endif %}">{{ r.score_or_grade }}</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="text-center text-muted small">No research or internship records yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,205 @@
+{% extends 'portal_base.html' %}
+{% block title %}EduSphere Video Hub - Recorded &amp; Live Lectures{% endblock %}
+{% block page_title %}EduSphere Native Watch Hub &amp; Recorded Lectures{% endblock %}
+{% block page_subtitle %}Watch Inside EduSphere: Resume Lectures, AI Transcript Search, Bookmarks &amp; Live Broadcasts{% endblock %}
+
+{% block portal_content %}
+<!-- Student Learning KPI Strip -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3"><div class="card stat-card shadow-sm"><div class="small text-muted">Learning Hours</div><div class="fs-4 fw-bold text-primary">{{ total_learning_hours }}h</div></div></div>
+  <div class="col-6 col-lg-3"><div class="card stat-card shadow-sm"><div class="small text-muted">Completed Lectures</div><div class="fs-4 fw-bold text-success">{{ completed_count }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="card stat-card shadow-sm"><div class="small text-muted">Saved / Playlists</div><div class="fs-4 fw-bold text-warning">{{ saved_ids|length }} / {{ playlists|length }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="card stat-card shadow-sm"><div class="small text-muted">Live Broadcasts Now</div><div class="fs-4 fw-bold text-danger">{{ live_now|length }}</div></div></div>
+</div>
+
+<!-- Library Navigation Tabs -->
+<ul class="nav nav-pills flex-wrap gap-1 mb-3 small">
+  <li class="nav-item"><a class="nav-link {% if active_tab == 'all' %}active{% endif %}" href="?tab=all">All Lectures</a></li>
+  <li class="nav-item"><a class="nav-link {% if active_tab == 'recordings' %}active{% endif %}" href="?tab=recordings">Live Recordings</a></li>
+  <li class="nav-item"><a class="nav-link {% if active_tab == 'saved' %}active{% endif %}" href="?tab=saved">Saved ({{ saved_ids|length }})</a></li>
+  <li class="nav-item"><a class="nav-link {% if active_tab == 'favorites' %}active{% endif %}" href="?tab=favorites">Favorites ({{ favorite_ids|length }})</a></li>
+  <li class="nav-item"><a class="nav-link {% if active_tab == 'completed' %}active{% endif %}" href="?tab=completed">Completed</a></li>
+  <li class="nav-item"><a class="nav-link {% if active_tab == 'downloadable' %}active{% endif %}" href="?tab=downloadable">Downloadable</a></li>
+</ul>
+
+<!-- Filter & AI Transcript Search Bar -->
+<div class="card shadow-sm p-3 mb-4">
+  <form method="GET" class="row g-2 align-items-center">
+    <input type="hidden" name="tab" value="{{ active_tab }}">
+    <div class="col-md-3"><input type="text" name="q" value="{{ query }}" class="form-control form-control-sm" placeholder="Search title, topic, transcript..."></div>
+    <div class="col-md-2">
+      <select name="course" class="form-select form-select-sm">
+        <option value="">All Courses</option>
+        {% for c in enrolled_courses %}<option value="{{ c.id }}" {% if selected_course == c.id|stringformat:"s" %}selected{% endif %}>{{ c.title }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <select name="subject" class="form-select form-select-sm">
+        <option value="">All Subjects</option>
+        {% for s in subjects %}<option value="{{ s }}" {% if selected_subject == s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <select name="date" class="form-select form-select-sm">
+        <option value="">Any Date</option>
+        <option value="today" {% if selected_date == 'today' %}selected{% endif %}>Today</option>
+        <option value="week" {% if selected_date == 'week' %}selected{% endif %}>Last 7 Days</option>
+        <option value="month" {% if selected_date == 'month' %}selected{% endif %}>Last 30 Days</option>
+      </select>
+    </div>
+    <div class="col-md-1">
+      <select name="sort" class="form-select form-select-sm">
+        <option value="newest" {% if selected_sort == 'newest' %}selected{% endif %}>New</option>
+        <option value="popular" {% if selected_sort == 'popular' %}selected{% endif %}>Top</option>
+        <option value="duration" {% if selected_sort == 'duration' %}selected{% endif %}>Len</option>
+      </select>
+    </div>
+    <div class="col-md-2"><button class="btn btn-primary btn-sm w-100" type="submit"><i class="bi bi-search me-1"></i> Filter</button></div>
+  </form>
+</div>
+
+<!-- AI Transcript Timestamp Hits -->
+{% if transcript_hits %}
+<div class="card shadow-sm p-4 mb-4 border-primary">
+  <h6 class="fw-bold text-primary mb-3"><i class="bi bi-stars me-1"></i> AI Transcript Matches for "{{ query }}"</h6>
+  {% for hit in transcript_hits %}
+    <div class="d-flex justify-content-between align-items-center border-bottom py-2 small">
+      <div>
+        <strong>{{ hit.asset.title }}</strong> <span class="text-muted">({{ hit.asset.course.title }})</span>
+        <div class="text-muted">{{ hit.snippet }}</div>
+      </div>
+      <a href="{% url 'watch_video' hit.asset.id %}?t={{ hit.timestamp_seconds }}" class="btn btn-primary btn-sm">Jump to {{ hit.timestamp_seconds }}s</a>
+    </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<!-- Live & Upcoming Broadcasts -->
+{% if live_now %}
+<div class="mb-4">
+  <h6 class="fw-bold mb-3"><i class="bi bi-broadcast text-danger me-1"></i> Live &amp; Upcoming Native Broadcasts</h6>
+  <div class="row g-3">
+    {% for b in live_now %}
+      <div class="col-md-4">
+        <div class="card shadow-sm p-3 h-100 border-danger">
+          <div class="d-flex justify-content-between mb-2">
+            <span class="badge {% if b.status == 'LIVE' %}bg-danger{% else %}bg-primary{% endif %}">{{ b.get_status_display }}</span>
+            <span class="small text-muted">{{ b.max_quality }}</span>
+          </div>
+          <h6 class="fw-bold mb-1">{{ b.title }}</h6>
+          <div class="small text-muted mb-3">{{ b.course.title }} &bull; Host: {{ b.host.username }}</div>
+          <a href="{% url 'live_watch_room' b.room_name %}" class="btn btn-danger btn-sm w-100 mt-auto">Watch Inside EduSphere</a>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<!-- Continue Watching -->
+{% if continue_watching %}
+<div class="mb-4">
+  <h6 class="fw-bold mb-3"><i class="bi bi-play-circle-fill text-success me-1"></i> Continue Watching</h6>
+  <div class="row g-3">
+    {% for cw in continue_watching %}
+      <div class="col-md-3">
+        <div class="card shadow-sm p-3 h-100">
+          <div class="fw-bold small text-truncate">{{ cw.video_asset.title }}</div>
+          <div class="small text-muted mb-2">{{ cw.completed_percentage }}% completed</div>
+          <div class="progress mb-2" style="height:5px;"><div class="progress-bar bg-success" style="width:{{ cw.completed_percentage }}%"></div></div>
+          <a href="{% url 'watch_video' cw.video_asset.id %}" class="btn btn-outline-success btn-sm w-100">Resume ({{ cw.last_position_seconds }}s)</a>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<!-- Recorded Lecture Library -->
+<h6 class="fw-bold mb-3"><i class="bi bi-collection-play-fill text-primary me-1"></i> Lecture Video Library ({{ page_obj.paginator.count }})</h6>
+<div class="row g-4 mb-3">
+  {% for v in videos %}
+    <div class="col-md-6 col-xl-4">
+      <div class="card shadow-sm h-100 overflow-hidden d-flex flex-column">
+        <div class="position-relative">
+          <img src="{{ v.thumbnail_url }}" class="w-100" style="height: 165px; object-fit: cover;">
+          <span class="badge bg-dark position-absolute bottom-0 end-0 m-2">{{ v.duration_formatted }}</span>
+          {% if v.id in favorite_ids %}<span class="badge bg-danger position-absolute top-0 end-0 m-2"><i class="bi bi-heart-fill"></i></span>{% endif %}
+        </div>
+        <div class="card-body d-flex flex-column">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="badge bg-primary-subtle text-primary small">{{ v.course.title }}</span>
+            {% if v.allow_download %}<span class="badge bg-info-subtle text-info small"><i class="bi bi-download"></i></span>{% endif %}
+          </div>
+          <h6 class="fw-bold mb-1">{{ v.title }}</h6>
+          <div class="small text-muted mb-3">{{ v.uploaded_by.get_full_name|default:v.uploaded_by.username }} &bull; {{ v.views_count }} views &bull; {{ v.created_at|date:"M d, Y" }}</div>
+          <a href="{% url 'watch_video' v.id %}" class="btn btn-primary btn-sm mt-auto w-100"><i class="bi bi-play-fill me-1"></i> Watch Lecture</a>
+        </div>
+      </div>
+    </div>
+  {% empty %}
+    <div class="col-12">{% include 'components/_empty_state.html' with title="No matching lectures found" message="Try clearing filters or enrolling in courses." %}</div>
+  {% endfor %}
+</div>
+{% include 'components/_pagination.html' with page_obj=page_obj %}
+
+<!-- Upcoming, Missed Lectures & Personal Playlists -->
+<div class="row g-4 mt-2 mb-4">
+  <div class="col-md-4">
+    <div class="card shadow-sm p-4 h-100">
+      <h6 class="fw-bold mb-2"><i class="bi bi-calendar-event text-primary me-1"></i> Starting Soon &amp; Upcoming</h6>
+      {% for u in upcoming_lectures %}
+        <div class="small border-bottom py-2 d-flex justify-content-between align-items-center">
+          <div><div class="fw-semibold">{{ u.title }}</div><div class="text-muted">{{ u.scheduled_at|date:"M d, H:i" }}</div></div>
+          <a href="{% url 'live_watch_room' u.room_name %}" class="btn btn-outline-primary btn-sm">Join</a>
+        </div>
+      {% empty %}<div class="small text-muted">No upcoming scheduled broadcasts.</div>{% endfor %}
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card shadow-sm p-4 h-100">
+      <h6 class="fw-bold mb-2"><i class="bi bi-clock-history text-danger me-1"></i> Missed Lectures</h6>
+      {% for ml in missed_lectures %}
+        <div class="small border-bottom py-2">
+          <div class="fw-semibold">{{ ml.title }}</div>
+          <div class="text-muted">{{ ml.course.title }} &bull; {{ ml.scheduled_at|date:"M d" }}</div>
+        </div>
+      {% empty %}<div class="small text-muted">Great! No missed live sessions.</div>{% endfor %}
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card shadow-sm p-4 h-100">
+      <h6 class="fw-bold mb-2"><i class="bi bi-collection text-success me-1"></i> My Playlists ({{ playlists|length }})</h6>
+      {% for pl in playlists %}
+        <div class="small border-bottom py-2 d-flex justify-content-between">
+          <span class="fw-semibold">{{ pl.title }}</span>
+          <span class="badge bg-secondary">{{ pl.items.count }} videos</span>
+        </div>
+      {% empty %}<div class="small text-muted">Create playlists from any lecture page.</div>{% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- Bookmarks & Notes Quick Access -->
+<div class="row g-4">
+  <div class="col-md-6">
+    <div class="card shadow-sm p-4">
+      <h6 class="fw-bold mb-2"><i class="bi bi-bookmark-star text-warning me-1"></i> My Video Bookmarks</h6>
+      {% for bm in my_bookmarks %}
+        <div class="small border-bottom py-1 d-flex justify-content-between">
+          <span>{{ bm.video_asset.title }} ({{ bm.timestamp_seconds }}s)</span>
+          <a href="{% url 'watch_video' bm.video_asset.id %}?t={{ bm.timestamp_seconds }}" class="text-primary fw-semibold">Jump</a>
+        </div>
+      {% empty %}<div class="small text-muted">No bookmarks yet.</div>{% endfor %}
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card shadow-sm p-4">
+      <h6 class="fw-bold mb-2"><i class="bi bi-journal-text text-info me-1"></i> Recent Timestamp Notes</h6>
+      {% for nt in my_notes %}
+        <div class="small border-bottom py-1"><strong>{{ nt.video_asset.title }} ({{ nt.timestamp_seconds }}s):</strong> {{ nt.content }}</div>
+      {% empty %}<div class="small text-muted">Save timestamped notes while watching lectures!</div>{% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

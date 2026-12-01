@@ -1,0 +1,105 @@
+<nav class="navbar navbar-expand-lg border-bottom sticky-top shadow-sm" style="background-color: var(--bg-card);" aria-label="Primary navigation">
+  <div class="container">
+    <a class="navbar-brand navbar-brand-custom" href="/">
+      {% if active_institute and active_institute.logo %}
+        <img src="{{ active_institute.logo.url }}" alt="{{ SITE_NAME }}" style="height: 30px; width: auto;" class="rounded">
+      {% else %}
+        <i class="bi bi-mortarboard-fill text-primary" aria-hidden="true"></i>
+      {% endif %}
+      <span class="text-truncate" style="max-width: 180px;">{{ SITE_NAME|default:'EduSphere' }}</span>
+      <span class="badge-pro">PRO</span>
+    </a>
+
+    <div class="d-flex align-items-center gap-2 d-lg-none">
+      <button class="btn btn-sm btn-outline-secondary theme-toggle-btn rounded-circle p-2" type="button" aria-label="Toggle Theme">
+        <i class="bi bi-moon-stars-fill" aria-hidden="true"></i>
+      </button>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar" aria-controls="mainNavbar" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+    </div>
+
+    <div class="collapse navbar-collapse" id="mainNavbar">
+      <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-3">
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle fw-semibold px-2 px-xl-3" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="bi bi-compass me-1" aria-hidden="true"></i> Explore
+          </a>
+          <ul class="dropdown-menu shadow-sm">
+            <li><a class="dropdown-item" href="{% url 'about' %}">About Us</a></li>
+            <li><a class="dropdown-item" href="{% url 'programs' %}">Programs &amp; Paths</a></li>
+            <li><a class="dropdown-item" href="{% url 'institutes_directory' %}">Partner Institutes</a></li>
+            <li><a class="dropdown-item" href="{% url 'faculty_directory' %}">Faculty Directory</a></li>
+            <li><a class="dropdown-item" href="{% url 'offline_centers' %}">Offline Campuses</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item" href="{% url 'pricing' %}">SaaS Pricing</a></li>
+            <li><a class="dropdown-item" href="{% url 'blog' %}">Blog &amp; Placements</a></li>
+            <li><a class="dropdown-item" href="{% url 'contact_demo' %}">Contact &amp; Demo</a></li>
+            <li><a class="dropdown-item fw-semibold text-primary" href="{% url 'register_institute' %}">Register Institute</a></li>
+          </ul>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link fw-semibold px-2 px-xl-3" href="/courses/">
+            <i class="bi bi-book me-1" aria-hidden="true"></i> {{ ui_labels.courses|default:'Explore Courses' }}
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link fw-semibold px-2 px-xl-3" href="/watch/">
+            <i class="bi bi-play-btn me-1" aria-hidden="true"></i> Watch Hub
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link fw-semibold px-2 px-xl-3" href="/library/store/">
+            <i class="bi bi-shop me-1" aria-hidden="true"></i> {{ ui_labels.library|default:'Library & Store' }}
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link fw-semibold px-2 px-xl-3" href="/help-center/">
+            <i class="bi bi-life-preserver me-1" aria-hidden="true"></i> {{ ui_labels.help_center|default:'Help' }}
+          </a>
+        </li>
+      </ul>
+
+      <div class="d-flex align-items-center flex-wrap gap-2">
+        <!-- Language Switcher EN / MR / HI -->
+        <div class="btn-group btn-group-sm" role="group" aria-label="Language selection">
+          <a href="{% url 'set_language' 'en' %}" class="btn {% if ui_lang == 'en' %}btn-primary{% else %}btn-outline-secondary{% endif %}">EN</a>
+          <a href="{% url 'set_language' 'mr' %}" class="btn {% if ui_lang == 'mr' %}btn-primary{% else %}btn-outline-secondary{% endif %}">मराठी</a>
+          <a href="{% url 'set_language' 'hi' %}" class="btn {% if ui_lang == 'hi' %}btn-primary{% else %}btn-outline-secondary{% endif %}">हिंदी</a>
+        </div>
+
+        <!-- Theme Toggle (Desktop) -->
+        <button class="btn btn-sm btn-outline-secondary theme-toggle-btn rounded-circle p-2 d-none d-lg-inline-flex" type="button" title="Toggle Light/Dark Theme" aria-label="Toggle Light/Dark Theme">
+          <i class="bi bi-moon-stars-fill" aria-hidden="true"></i>
+        </button>
+
+        {% if user.is_authenticated %}
+          <div class="dropdown">
+            <button class="btn btn-sm btn-outline-primary d-flex align-items-center gap-2 dropdown-toggle py-1 px-3" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+              <i class="bi bi-person-circle" aria-hidden="true"></i>
+              <span>{{ user.first_name|default:user.username }}</span>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end shadow">
+              <li><a class="dropdown-item fw-semibold" href="{% url 'portal_dispatch' %}"><i class="bi bi-speedometer2 me-2" aria-hidden="true"></i> {{ ui_labels.dashboard|default:'My Dashboard' }}</a></li>
+              <li><a class="dropdown-item" href="{% url 'profile' %}"><i class="bi bi-person-gear me-2" aria-hidden="true"></i> {{ ui_labels.profile|default:'Profile' }}</a></li>
+              <li><hr class="dropdown-divider"></li>
+              <li>
+                <form method="POST" action="{% url 'logout' %}">
+                  {% csrf_token %}
+                  <button type="submit" class="dropdown-item text-danger"><i class="bi bi-box-arrow-right me-2" aria-hidden="true"></i> Log Out</button>
+                </form>
+              </li>
+            </ul>
+          </div>
+        {% else %}
+          <a href="{% url 'login' %}" class="btn btn-outline-primary btn-sm px-3">
+            <i class="bi bi-box-arrow-in-right me-1" aria-hidden="true"></i> Sign In
+          </a>
+          <a href="{% url 'register' %}" class="btn btn-primary btn-sm px-3 shadow-sm">
+            <i class="bi bi-person-plus me-1" aria-hidden="true"></i> Register Free
+          </a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</nav>

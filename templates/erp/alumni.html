@@ -1,0 +1,50 @@
+{% extends 'portal_base.html' %}
+{% block title %}Alumni &amp; Mentorship - EduSphere LMS Pro{% endblock %}
+{% block page_title %}Alumni Network, Referrals &amp; Mentorship{% endblock %}
+{% block page_subtitle %}Graduates Directory, Career Referrals, Endowment Donations &amp; Mentors{% endblock %}
+
+{% block portal_content %}
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card shadow-sm p-4 mb-4">
+      <h6 class="fw-bold mb-3"><i class="bi bi-people-fill text-primary me-1"></i> Alumni Mentors Directory</h6>
+      <div class="row g-3">
+        {% for al in alumni_list %}
+          <div class="col-md-6">
+            <div class="border rounded p-3 h-100">
+              <div class="fw-bold">{{ al.user.get_full_name|default:al.user.username }} <span class="badge bg-info-subtle text-info">Class of {{ al.graduation_year }}</span></div>
+              <div class="small text-muted">{{ al.job_title }} at <strong>{{ al.current_company }}</strong></div>
+              <div class="small mt-1">{{ al.program_completed }}</div>
+            </div>
+          </div>
+        {% empty %}<div class="text-muted small">No alumni profiles registered yet.</div>{% endfor %}
+      </div>
+    </div>
+
+    <div class="card shadow-sm p-4">
+      <h6 class="fw-bold mb-3"><i class="bi bi-send-check text-success me-1"></i> Alumni Referral Opportunities</h6>
+      {% for ref in referrals %}
+        <div class="border-bottom py-2">
+          <div class="fw-bold small">{{ ref.role_title }} — {{ ref.company_name }}</div>
+          <div class="small text-muted">{{ ref.description }} &bull; Apply: <code>{{ ref.application_link_or_email }}</code></div>
+        </div>
+      {% empty %}<div class="text-muted small">No alumni referrals posted yet.</div>{% endfor %}
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card shadow-sm p-4">
+      <h6 class="fw-bold mb-3">Register / Update Alumni Profile</h6>
+      <form method="POST">
+        {% csrf_token %}<input type="hidden" name="action" value="register_alumni">
+        <div class="mb-2"><input type="number" name="graduation_year" value="2025" class="form-control form-control-sm" placeholder="Graduation Year"></div>
+        <div class="mb-2"><input type="text" name="program" class="form-control form-control-sm" placeholder="Program Completed" required></div>
+        <div class="mb-2"><input type="text" name="company" class="form-control form-control-sm" placeholder="Current Company"></div>
+        <div class="mb-2"><input type="text" name="job_title" class="form-control form-control-sm" placeholder="Job Title"></div>
+        <div class="form-check mb-3"><input class="form-check-input" type="checkbox" name="mentorship" id="mChk" checked><label class="form-check-label small" for="mChk">Available for Student Mentorship</label></div>
+        <button class="btn btn-primary btn-sm w-100" type="submit">Save Alumni Profile</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

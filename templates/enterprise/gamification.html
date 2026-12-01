@@ -1,0 +1,84 @@
+{% extends 'portal_base.html' %}
+
+{% block title %}Rewards & Leaderboard - EduSphere LMS Pro{% endblock %}
+{% block page_title %}Gamification, Badges & Leaderboard{% endblock %}
+{% block page_subtitle %}Track Learning Streaks, Achievement Badges, Weekly Challenges & Institute Rankings{% endblock %}
+
+{% block portal_content %}
+<div class="row g-4 mb-4">
+  <div class="col-md-4">
+    <div class="card shadow-sm p-4 h-100 bg-primary text-white">
+      <div class="small opacity-75">Current Experience</div>
+      <h2 class="fw-bold my-1">{{ points }} PTS</h2>
+      <div class="fw-semibold mb-2">Level {{ level_info.level }} Scholar</div>
+      <div class="progress bg-white bg-opacity-25" style="height: 8px;">
+        <div class="progress-bar bg-warning" style="width: {{ level_info.progress_pct }}%"></div>
+      </div>
+      <div class="small opacity-75 mt-2">Next Level at {{ level_info.next_threshold }} pts</div>
+    </div>
+  </div>
+  <div class="col-md-8">
+    <div class="card shadow-sm p-4 h-100">
+      <h6 class="fw-bold mb-3"><i class="bi bi-trophy-fill text-warning me-2"></i> Unlocked & Available Badges</h6>
+      <div class="row g-2">
+        {% for b in all_badges %}
+          <div class="col-md-4">
+            <div class="border rounded p-2 text-center h-100 {% if points >= b.points_threshold %}border-warning bg-warning bg-opacity-10{% else %}opacity-50{% endif %}">
+              <i class="bi {{ b.icon_class }} fs-3 text-warning"></i>
+              <div class="fw-bold small mt-1">{{ b.name }}</div>
+              <div class="small text-muted">{{ b.points_threshold }} pts &bull; {{ b.get_tier_display }}</div>
+            </div>
+          </div>
+        {% empty %}
+          <div class="text-muted small">Badges are configured by platform administrators.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card shadow-sm p-4">
+      <h6 class="fw-bold mb-3"><i class="bi bi-bar-chart-fill text-primary me-1"></i> Institute Top Learners Leaderboard</h6>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle">
+          <thead><tr><th>#</th><th>Student</th><th>Streak</th><th>Points</th></tr></thead>
+          <tbody>
+            {% for sp in leaderboard %}
+              <tr>
+                <td class="fw-bold">{{ forloop.counter }}</td>
+                <td>{{ sp.user.get_full_name|default:sp.user.username }}</td>
+                <td><span class="badge bg-danger-subtle text-danger">{{ sp.learning_streak }}d 🔥</span></td>
+                <td class="fw-bold text-primary">{{ sp.gamification_points }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card shadow-sm p-4">
+      <h6 class="fw-bold mb-3"><i class="bi bi-flag-fill text-success me-1"></i> Weekly Challenges & Activity Log</h6>
+      {% for c in challenges %}
+        <div class="border rounded p-2 mb-2 bg-body-tertiary">
+          <div class="d-flex justify-content-between"><strong class="small">{{ c.title }}</strong><span class="badge bg-success">+{{ c.reward_points }} pts</span></div>
+          <div class="small text-muted">{{ c.description }}</div>
+        </div>
+      {% endfor %}
+      <hr>
+      <div class="small">
+        {% for t in transactions %}
+          <div class="d-flex justify-content-between py-1 border-bottom">
+            <span>{{ t.reason }}</span>
+            <strong class="text-success">+{{ t.points }}</strong>
+          </div>
+        {% empty %}
+          <p class="text-muted">Complete lessons, live classes, and exams to earn points!</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

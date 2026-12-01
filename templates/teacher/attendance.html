@@ -1,0 +1,64 @@
+{% extends 'portal_base.html' %}
+
+{% block title %}Mark Attendance - Teacher Portal{% endblock %}
+{% block page_title %}Batch Attendance Register{% endblock %}
+{% block page_subtitle %}Mark daily presence, absence, and attendance status for your allocated batches{% endblock %}
+
+{% block portal_content %}
+<div class="card p-4 shadow-sm mb-4">
+  <h6 class="fw-bold mb-3"><i class="bi bi-calendar2-check-fill text-primary me-2"></i> Mark Attendance for {{ today }}</h6>
+  
+  {% for batch in batches %}
+    <div class="border rounded p-3 mb-4 bg-body-tertiary">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h5 class="fw-bold mb-0 text-main">{{ batch.name }}</h5>
+          <span class="badge bg-secondary-subtle text-secondary small">{{ batch.code }} &bull; {{ batch.get_mode_display }}</span>
+        </div>
+      </div>
+
+      <form method="POST">
+        {% csrf_token %}
+        <input type="hidden" name="mark_attendance" value="1">
+        <input type="hidden" name="batch_id" value="{{ batch.id }}">
+
+        <div class="table-responsive">
+          <table class="table table-bordered table-sm align-middle bg-white mb-3">
+            <thead class="table-light">
+              <tr>
+                <th>Student</th>
+                <th>Roll Number</th>
+                <th style="width: 220px;">Attendance Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for entry in batch.students.all %}
+                <tr>
+                  <td class="fw-semibold text-main">{{ entry.student.get_full_name|default:entry.student.username }}</td>
+                  <td class="small text-muted">{{ entry.roll_number|default:'N/A' }}</td>
+                  <td>
+                    <select name="status_{{ entry.student.id }}" class="form-select form-select-sm">
+                      <option value="PRESENT" selected>Present</option>
+                      <option value="ABSENT">Absent</option>
+                      <option value="LATE">Late</option>
+                      <option value="EXCUSED">Excused</option>
+                    </select>
+                  </td>
+                </tr>
+              {% empty %}
+                <tr><td colspan="3" class="text-center text-muted py-3">No students assigned to this batch yet.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        {% if batch.students.exists %}
+          <button type="submit" class="btn btn-primary"><i class="bi bi-check-all me-1"></i> Submit Attendance for Batch</button>
+        {% endif %}
+      </form>
+    </div>
+  {% empty %}
+    <p class="text-muted mb-0">No batches currently assigned to you.</p>
+  {% endfor %}
+</div>
+{% endblock %}

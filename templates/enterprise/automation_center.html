@@ -1,0 +1,115 @@
+{% extends 'portal_base.html' %}
+
+{% block title %}Smart Automation Center - {{ SITE_NAME }}{% endblock %}
+{% block page_title %}Smart Automation &amp; Notification Center{% endblock %}
+{% block page_subtitle %}Multi-channel automation rules (In-App, Email, SMS, Push, WhatsApp), retry logs &amp; user channel preferences{% endblock %}
+
+{% block portal_content %}
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card p-3 p-md-4 shadow-sm mb-4">
+      <h6 class="fw-bold mb-3"><i class="bi bi-sliders text-primary me-2" aria-hidden="true"></i> My Notification Preferences</h6>
+      <form method="POST" class="d-flex flex-column gap-2">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="save_preferences">
+        <div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="in_app_enabled" id="pInApp" {% if prefs.in_app_enabled %}checked{% endif %}><label class="form-check-label small" for="pInApp">In-App Portal Alerts</label></div>
+        <div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="email_enabled" id="pEmail" {% if prefs.email_enabled %}checked{% endif %}><label class="form-check-label small" for="pEmail">SMTP Email Dispatch</label></div>
+        <div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="push_enabled" id="pPush" {% if prefs.push_enabled %}checked{% endif %}><label class="form-check-label small" for="pPush">Web Push Notifications</label></div>
+        <div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="sms_enabled" id="pSms" {% if prefs.sms_enabled %}checked{% endif %}><label class="form-check-label small" for="pSms">SMS Gateway Reminders</label></div>
+        <div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="whatsapp_enabled" id="pWa" {% if prefs.whatsapp_enabled %}checked{% endif %}><label class="form-check-label small" for="pWa">WhatsApp Business API</label></div>
+        <hr class="my-1">
+        <div class="form-check"><input class="form-check-input" type="checkbox" name="class_reminders" id="pCls" {% if prefs.class_reminders %}checked{% endif %}><label class="form-check-label small" for="pCls">Class &amp; Live Session Reminders</label></div>
+        <div class="form-check"><input class="form-check-input" type="checkbox" name="exam_reminders" id="pExm" {% if prefs.exam_reminders %}checked{% endif %}><label class="form-check-label small" for="pExm">Examination &amp; Assignment Alerts</label></div>
+        <div class="form-check"><input class="form-check-input" type="checkbox" name="fee_reminders" id="pFee" {% if prefs.fee_reminders %}checked{% endif %}><label class="form-check-label small" for="pFee">Fee Due &amp; Receipt Notifications</label></div>
+        <button type="submit" class="btn btn-primary btn-sm mt-2">Save Preferences</button>
+      </form>
+    </div>
+
+    {% if is_admin %}
+    <div class="card p-3 p-md-4 shadow-sm">
+      <h6 class="fw-bold mb-3"><i class="bi bi-lightning-charge text-warning me-2" aria-hidden="true"></i> New Automation Rule</h6>
+      <form method="POST" class="d-flex flex-column gap-2">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="create_rule">
+        <input type="text" name="name" class="form-control form-control-sm" placeholder="Rule Name" required>
+        <select name="trigger_event" class="form-select form-select-sm">
+          {% for v, l in trigger_choices %}<option value="{{ v }}">{{ l }}</option>{% endfor %}
+        </select>
+        <select name="action_type" class="form-select form-select-sm">
+          {% for v, l in action_choices %}<option value="{{ v }}">{{ l }}</option>{% endfor %}
+        </select>
+        <input type="text" name="title" class="form-control form-control-sm" placeholder="Alert Title" required>
+        <input type="text" name="message" class="form-control form-control-sm" placeholder="Alert Body" required>
+        <button type="submit" class="btn btn-outline-primary btn-sm">Create Rule</button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="col-lg-8 d-flex flex-column gap-4">
+    <div class="card p-3 p-md-4 shadow-sm">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <h6 class="fw-bold mb-0">Configured Automation Workflows ({{ rules|length }})</h6>
+        {% if is_admin %}
+        <form method="POST" class="d-flex gap-2">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="dispatch_test">
+          <select name="trigger_event" class="form-select form-select-sm">
+            {% for v, l in trigger_choices %}<option value="{{ v }}">{{ l }}</option>{% endfor %}
+          </select>
+          <button type="submit" class="btn btn-sm btn-warning">Run Now</button>
+        </form>
+        {% endif %}
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle">
+          <thead><tr><th>Rule</th><th>Trigger</th><th>Channel</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for r in rules %}
+            <tr>
+              <td class="small fw-semibold">{{ r.name }}</td>
+              <td class="small">{{ r.get_trigger_event_display }}</td>
+              <td><span class="badge bg-info-subtle text-info">{{ r.get_action_type_display }}</span></td>
+              <td><span class="badge {% if r.is_active %}bg-success{% else %}bg-secondary{% endif %}">{% if r.is_active %}Active{% else %}Paused{% endif %}</span></td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="text-center text-muted small">No automation rules configured yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card p-3 p-md-4 shadow-sm">
+      <h6 class="fw-bold mb-3">Delivery &amp; Retry Audit Logs</h6>
+      <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle">
+          <thead><tr><th>Rule</th><th>Target</th><th>Status</th><th>Attempts</th><th>Action</th></tr></thead>
+          <tbody>
+            {% for ex in executions %}
+            <tr>
+              <td class="small fw-semibold">{{ ex.rule.name }}</td>
+              <td class="small">{{ ex.target_user.username|default:'System' }}</td>
+              <td><span class="badge {% if ex.status == 'SUCCESS' %}bg-success{% elif ex.status == 'FAILED' %}bg-danger{% else %}bg-secondary{% endif %}">{{ ex.get_status_display }}</span></td>
+              <td class="small">{{ ex.attempts }}</td>
+              <td>
+                {% if is_admin %}
+                <form method="POST">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="retry_execution">
+                  <input type="hidden" name="exec_id" value="{{ ex.id }}">
+                  <button type="submit" class="btn btn-sm btn-outline-primary">Retry</button>
+                </form>
+                {% endif %}
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="text-center text-muted small">No executions logged yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
