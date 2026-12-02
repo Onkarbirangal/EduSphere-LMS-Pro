@@ -1,3 +1,10 @@
+# EduSphere LMS Pro — Render SQLite Demo Blueprint
+# WARNING: Render Free Web Service uses an EPHEMERAL filesystem.
+# Any SQLite writes, user uploads, or recordings stored on the local disk
+# will be lost when the service restarts, sleeps, or redeploys.
+# For permanent production persistence, provision a PostgreSQL database (DATABASE_URL)
+# or attach a Render Persistent Disk, and configure S3-compatible media storage.
+
 services:
   - type: web
     name: edusphere-lms-pro
@@ -17,10 +24,10 @@ services:
         value: ".onrender.com,localhost,127.0.0.1"
       - key: SECURE_SSL_REDIRECT
         value: "True"
+      # SQLite Demo Configuration (ephemeral on Render Free)
+      # Future PostgreSQL Migration: replace DATABASE_URL with your PostgreSQL connection string.
       - key: DATABASE_URL
-        fromDatabase:
-          name: edusphere-db
-          property: connectionString
+        value: "sqlite:///db.sqlite3"
       - key: MEDIA_SIGNING_SECRET
         generateValue: true
       - key: RAZORPAY_KEY_ID
@@ -42,16 +49,4 @@ services:
       - key: GEMINI_API_KEY
         sync: false
       - key: MEDIA_STORAGE_PROVIDER
-        value: "s3"
-      - key: MEDIA_BUCKET
-        sync: false
-      - key: MEDIA_ACCESS_KEY
-        sync: false
-      - key: MEDIA_SECRET_KEY
-        sync: false
-
-databases:
-  - name: edusphere-db
-    plan: free
-    databaseName: edusphere
-    user: edusphere_user
+        value: "local"
