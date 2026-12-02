@@ -118,10 +118,11 @@ TEMPLATES = [
 WSGI_APPLICATION = 'config.wsgi.application'
 
 # Database
-# Supports SQLite for dev and PostgreSQL for production via DATABASE_URL
+# Supports SQLite (local or persistent disk via SQLITE_DB_PATH) and PostgreSQL via DATABASE_URL
+_default_sqlite_path = os.getenv('SQLITE_DB_PATH', str(BASE_DIR / 'db.sqlite3'))
 DATABASES = {
     'default': dj_database_url.config(
-        default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
+        default=f"sqlite:///{_default_sqlite_path}",
         conn_max_age=600
     )
 }
