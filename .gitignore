@@ -7,9 +7,13 @@ db.sqlite3
 staticfiles/
 media/
 .env
+.env.*
+!.env.example
 .venv/
 venv/
 env/
+.pytest_cache/
+.coverage
 
 # IDE & OS
 .vscode/
