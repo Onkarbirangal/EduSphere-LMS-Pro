@@ -1,5 +1,5 @@
 from decimal import Decimal
-from django.test import TestCase, Client
+from django.test import TestCase, Client, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -204,3 +204,17 @@ class EduSphereCoreTestSuite(TestCase):
         res_sitemap = self.client.get('/sitemap.xml')
         self.assertEqual(res_sitemap.status_code, 200)
         self.assertIn('<urlset', res_sitemap.content.decode('utf-8'))
+
+    @override_settings(
+        SECURE_PROXY_SSL_HEADER=('HTTP_X_FORWARDED_PROTO', 'https'),
+        SECURE_SSL_REDIRECT=True,
+        SECURE_REDIRECT_EXEMPT=[r'^health/$'],
+    )
+    def test_render_https_proxy_no_redirect_loop(self):
+        # Forwarded HTTPS from Render proxy must return 200, not 301 redirect loop
+        res_home = self.client.get('/', HTTP_X_FORWARDED_PROTO='https')
+        self.assertEqual(res_home.status_code, 200)
+
+        # Internal /health/ check over HTTP must remain exempt from HTTPS redirect
+        res_health = self.client.get('/health/')
+        self.assertEqual(res_health.status_code, 200)
